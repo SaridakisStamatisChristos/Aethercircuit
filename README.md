@@ -30,9 +30,12 @@ Open **http://127.0.0.1:8765/** in your browser. The service binds to loopback o
 | [Half adder](examples/arithmetic/half-adder.acircuit.json) | XOR sum and AND carry |
 | [Four-state contention](examples/gates/four-state.acircuit.json) | Z, 0, X, 1 via two tri-state drivers |
 | [Counter](examples/sequential/counter.acircuit.json) | Clocked modulo-16 register and rollover |
+| [4-bit adder](examples/arithmetic/adder4.acircuit.json) | Bus-width arithmetic and carry |
+| [Bus slicing](examples/gates/bus-join.acircuit.json) | Split and concatenate four-state vectors |
+| [RAM lab](examples/sequential/ram-lab.acircuit.json) | Clocked write, read and unknown addresses |
 | [CPU8](examples/cpu8/cpu8.acircuit.json) | Hierarchical accumulator CPU, editable ROM, RAM, control ROM, ALU and registers |
 
-Copy an example into your workspace, click Open and enter its filename. Place components from the palette, click two pins to connect, drag nodes, inspect parameters, undo/redo edits, and run a testbench. Connection is defined by explicit logical nets, never by visual crossings. All simulation and assertion semantics execute in Python.
+Select an editable experiment from the Examples menu, or copy a project into your workspace and open it. Use Select area, Rotate, Group, Auto-layout and Waypoint for schematic organization. Place components from the palette, click two pins to connect, drag nodes, inspect parameters, undo/redo edits, and run a testbench. Connection is defined by explicit logical nets, never by visual crossings. All simulation and assertion semantics execute in Python.
 
 ## Headless workflow
 
@@ -48,7 +51,7 @@ aethercircuit render examples/sequential/counter.acircuit.json --presentation le
 aethercircuit cpu8-run examples/cpu8/cpu8.acircuit.json
 ```
 
-The CPU retirement command supervises the graph at instruction boundaries; the independent interpreter lives in tests only. VCD preserves timestamps but does not encode delta cycles. CSV/JSON preserve delta metadata. Digital ticks are not physical propagation measurements.
+The shared simulator supervises CPU8 instruction boundaries; the independent interpreter lives in tests only. VCD preserves timestamps but does not encode delta cycles. CSV/JSON preserve delta metadata. Digital ticks are not physical propagation measurements.
 
 ## Evidence and contracts
 
@@ -57,3 +60,11 @@ The CPU retirement command supervises the graph at instruction boundaries; the i
 The integration workflow generates actual screenshots, rendered SVG/PNG, videos, trace files, mutation reports, measured benchmark JSON, an offline wheelhouse and SHA-256 checksums. Inspect the specific candidate SHA and required jobs before accepting any release. No fabricated visuals or performance claims.
 
 Repository licensing: owner decision pending; no redistribution license has been assigned. See [third-party notices](THIRD_PARTY_NOTICES.md).
+
+## Tutorials and release evidence
+- [Studio and rendering tutorial](docs/tutorials/studio.md)
+- [A–F closure journal](docs/development/closure-campaign.md)
+- [Verified intermediate actual screenshots, diagrams and videos](https://github.com/SaridakisStamatisChristos/AetherCircuit/actions/runs/47090273548)
+- [Candidate pull request with latest evidence](https://github.com/SaridakisStamatisChristos/AetherCircuit/pull/1)
+
+The last link is the release acceptance checkpoint, not a claim that intermediate evidence certifies the current revision.

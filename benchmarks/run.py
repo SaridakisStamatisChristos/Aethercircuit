@@ -39,7 +39,7 @@ def main():
         report["workloads"].append({"gates":n,"repeats":times,"median_compile_seconds":statistics.median(x["compile_seconds"] for x in times),"median_simulate_seconds":statistics.median(x["simulate_seconds"] for x in times),"peak_python_bytes":peak,"events":sim.events,"transitions":len(sim.trace),"trace_hash":sim.trace_hash()})
     from aethercircuit.geometry import geometry,auto_layout
     from aethercircuit.render import waveform
-    p=project(500);p["layout"]={"main":{"positions":auto_layout(p,"main")}}
+    p=project(499);p["layout"]={"main":{"positions":auto_layout(p,"main")}}
     t=time.perf_counter();g=geometry(p,"main");report["geometry_500"]={"seconds":time.perf_counter()-t,"components":len(g["boxes"]),"diagnostics":len(g["diagnostics"])}
     p=project(1);p["simulation"]["max_events"]=400000
     stimuli=[{"tick":i,"driver":"main/s","value":str(i%2)} for i in range(1,100001)]

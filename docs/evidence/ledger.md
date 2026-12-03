@@ -40,3 +40,5 @@ G1–G5, H1–H5, I1–I5, J1–J5, K1–K5, L1–L5: PLANNED, not started. No m
 
 ## Closure campaign
 Baseline full CI 47085207246 verified at fe498d90202a1ef891360c26fbd99bce44702954. See [closure campaign](../development/closure-campaign.md) for new changes and pending acceptance; earlier green evidence does not automatically transfer to closure commits.
+
+Closure evidence: 47090273548 passed on e665a32f; 47091075899 passed on 34886c7; 47092636552 passed on 5df08eb (57 tests). Later candidates require exact-head re-verification. See closure journal and PR for actual gate disposition. No release approval.

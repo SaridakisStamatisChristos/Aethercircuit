@@ -156,10 +156,12 @@ def waveform(sim,signals=None,width=1280,height=720,theme="dark",start=0,end=Non
     bg,panel,ink,hi,lo,xcol,zcol=THEMES[theme]
     end=sim.last_settled_tick if end is None else end
     if type(start) is not int or type(end) is not int or not 0<=start<=end<=sim.last_settled_tick:raise ValueError("invalid trace window")
+    if type(width) is not int or type(height) is not int or not 320<=width<=3840 or not 240<=height<=2160:raise ValueError("invalid render dimensions")
     signals=signals or sorted(sim.design.aliases)[:12]
     if len(signals)>32:raise ValueError("maximum 32 displayed traces")
     s=Scene(width,height,bg,[]);s.text(25,20,"WAVEFORM  /  "+sim.design.config.get("tick_unit","ns"),ink,22)
-    x0=240;x1=width-35;row=(height-110)/max(1,len(signals))
+    s.text(25,height-20,"Dense pixels show transition activity; use cursor/zoom for exact values.",ink,10)
+    x0=min(240,width//3);x1=width-35;row=(height-110)/max(1,len(signals))
     def xp(t):return x0+(x1-x0)*(t-start)/max(1,end-start)
     for k in range(6):
         t=start+(end-start)*k//5;x=xp(t);s.line(x,60,x,height-35,panel);s.text(x,42,str(t),ink,11)
@@ -177,12 +179,23 @@ def waveform(sim,signals=None,width=1280,height=720,theme="dark",start=0,end=Non
             if len(val)>1 or val in ("X","Z"):
                 if xp(t2)-xp(t1)>18:s.text(xp(t1)+3,yy-14,val[:20],col,10)
             return yy
+        # One bounded visual bin per horizontal pixel. The underlying trace
+        # and cursor queries stay exact; multi-transition bins are marked.
+        bins={}
         for c in sim.trace_window(base,start,end):
             if c.tick<=start:continue
-            new=select(c.new)
-            if new==v:continue
-            a=segment(last,c.tick,v);b=y+5 if new=="1" else y+row*.65 if new=="0" else y+row*.35
-            s.line(xp(c.tick),a,xp(c.tick),b,ink,1);last=c.tick;v=new
+            new=select(c.new);old=select(c.old)
+            if new==old:continue
+            pixel=int(xp(c.tick))
+            if pixel not in bins:bins[pixel]=[c.tick,new,1,"X" in new,"Z" in new]
+            else:
+                rec=bins[pixel];rec[0]=c.tick;rec[1]=new;rec[2]+=1;rec[3]|="X" in new;rec[4]|="Z" in new
+        for pixel,(tick,new,count,unknown,floating) in bins.items():
+            if new!=v:
+                a=segment(last,tick,v);b=y+5 if new=="1" else y+row*.65 if new=="0" else y+row*.35
+                s.line(xp(tick),a,xp(tick),b,ink,1);last=tick;v=new
+            if count>1:
+                s.line(pixel,y,pixel,y+row*.78,xcol if unknown else zcol if floating else hi,2,True)
         segment(last,end,v)
     if cursor is not None and type(cursor) is int and start<=cursor<=end:
         x=xp(cursor);s.line(x,57,x,height-35,hi,2,True);s.text(min(x+5,width-100),height-31,f"t={cursor}",hi,12)
@@ -197,7 +210,7 @@ def render_frame(project,sim,tick,**kwargs):
 def fit_text(text,width,size):
     from PIL import ImageFont
     font=ImageFont.load_default(size=size)
-    text=str(text).replace("\n"," ").replace("\r"," ")
+    text=str(text).replace("\n"," ").replace("\r"," ").translate(str.maketrans({"—":"-","–":"-","’":"\'","“":"\"","”":"\""}))
     if font.getlength(text)<=width:return text
     lo,hi=0,len(text)
     while lo<hi:
