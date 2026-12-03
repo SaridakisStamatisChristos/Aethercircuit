@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "kind": "ac",
+  "project": "rc.analog.json",
+  "frequencies": [
+    1,
+    10,
+    30,
+    100,
+    159.1549430919,
+    300,
+    1000,
+    3000,
+    10000,
+    30000
+  ],
+  "output": "out",
+  "reference": "in"
+}
