@@ -169,7 +169,7 @@ def raster(scene):
 def waveform(sim,signals=None,width=1280,height=720,theme="dark",start=0,end=None):
     bg,panel,ink,hi,lo,xcol,zcol=THEMES[theme]
     end=sim.tick if end is None else end
-    if end<start:raise ValueError("invalid trace window")
+    if type(start) is not int or type(end) is not int or not 0<=start<=end<=sim.tick:raise ValueError("invalid trace window")
     signals=signals or sorted(sim.design.aliases)[:12]
     if len(signals)>32:raise ValueError("maximum 32 displayed traces")
     s=Scene(width,height,bg,[]);s.text(25,20,"WAVEFORM  /  "+sim.design.config.get("tick_unit","ns"),ink,22)
@@ -179,7 +179,11 @@ def waveform(sim,signals=None,width=1280,height=720,theme="dark",start=0,end=Non
         t=start+(end-start)*k//5;x=xp(t);s.line(x,60,x,height-35,panel);s.text(x,42,str(t),ink,11)
     for j,signal in enumerate(signals):
         y=75+j*row;s.text(20,y,signal[-30:],ink,12)
-        net=sim.design.aliases[signal];v=sim.value_at(signal,start);last=start
+        base,bit=(signal.rsplit("[",1)[0],int(signal.rsplit("[",1)[1][:-1])) if signal.endswith("]") else (signal,None)
+        net=sim.design.aliases[base]
+        if bit is not None and not 0<=bit<sim.design.widths[net]:raise ValueError("bit outside signal")
+        select=lambda v:v if bit is None else v[-1-bit]
+        v=select(sim.value_at(base,start));last=start
         def segment(t1,t2,val):
             col=xcol if "X" in val else zcol if "Z" in val else hi if "1" in val else lo
             yy=y+5 if val=="1" else y+row*.65 if val=="0" else y+row*.35
@@ -187,10 +191,12 @@ def waveform(sim,signals=None,width=1280,height=720,theme="dark",start=0,end=Non
             if len(val)>1 or val in ("X","Z"):
                 if xp(t2)-xp(t1)>18:s.text(xp(t1)+3,yy-14,val[:20],col,10)
             return yy
-        for c in sim.trace:
-            if c.signal!=net or c.tick<=start or c.tick>end:continue
-            a=segment(last,c.tick,v);b=y+5 if c.new=="1" else y+row*.65 if c.new=="0" else y+row*.35
-            s.line(xp(c.tick),a,xp(c.tick),b,ink,1);last=c.tick;v=c.new
+        for c in sim.trace_window(base,start,end):
+            if c.tick<=start:continue
+            new=select(c.new)
+            if new==v:continue
+            a=segment(last,c.tick,v);b=y+5 if new=="1" else y+row*.65 if new=="0" else y+row*.35
+            s.line(xp(c.tick),a,xp(c.tick),b,ink,1);last=c.tick;v=new
         segment(last,end,v)
     return s
 

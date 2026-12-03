@@ -1,6 +1,7 @@
 """Deterministic event kernel; graph is immutable by convention after compilation."""
 from dataclasses import dataclass,asdict
 import heapq
+from bisect import bisect_right,bisect_left
 from collections import defaultdict
 from .logic import Bits,resolve,integer
 from .components import SOURCES,initial_state,evaluate
@@ -27,7 +28,7 @@ class Simulator:
 
     def reset(self):
         d=self.design; self.tick=0; self.delta=-1
-        self.trace=[]; self.diagnostics=list(d.diagnostics); self.complete=False
+        self.trace=[]; self.by_net=defaultdict(list); self.trace_keys=defaultdict(list); self.diagnostics=list(d.diagnostics); self.complete=False
         self.events=0; self.trace_bytes=0; self.cancelled=False; self.initialized=False; self.failure=None
         self.values={k:Bits.fill(w,"Z") for k,w in d.widths.items()}
         self.driver_net={driver:net for net,ds in d.drivers.items() for driver in ds}
@@ -61,9 +62,10 @@ class Simulator:
         self.queue_initial=True
 
     def schedule(self,t,d,driver,value):
-        if t>MAX_TICK: raise SimulationError("TIME_LIMIT",self.tick,"event beyond supported tick range")
+        if t>MAX_TICK:self._fail("TIME_LIMIT","event beyond supported tick range")
         key=(t,d,driver)
         if key not in self.pending:
+            if len(self.pending)>=self.design.config.get("max_events",100000):self._fail("QUEUE_LIMIT","pending event cap")
             heapq.heappush(self.queue,key)
         self.pending[key]=value
 
@@ -105,7 +107,7 @@ class Simulator:
                 self.trace_bytes+=len(net.encode())+2*val.width+48
                 if self.trace_bytes>design.config.get("max_trace_bytes",32*1024*1024):
                     self._fail("TRACE_LIMIT","trace byte budget")
-                self.trace.append(c)
+                self.trace.append(c); self.by_net[net].append(c); self.trace_keys[net].append((t,d))
         impacted=set(design.nodes) if self.queue_initial else set().union(*(design.fanout.get(n,()) for n in changed))
         self.queue_initial=False
         updates={}
@@ -158,7 +160,16 @@ class Simulator:
         return self
 
     def cancel(self):
-        self.cancelled=True
+        if not self.complete:self.cancelled=True
+
+    def step_clock(self,until):
+        integer(until,self.tick,self.design.config.get("max_tick",MAX_TICK),"until")
+        clock_nets={n.outputs["out"] for n in self.design.nodes.values() if n.kind=="clock"}
+        if not clock_nets:raise ValueError("no clock source")
+        while self.queue_initial or self.queue and self.queue[0][0]<=until:
+            before={k:self.values[k] for k in clock_nets}; self.step()
+            if self.tick>0 and any(self.values[k]!=before[k] for k in clock_nets):return True
+        self.run(until);return False
 
     def snapshot(self):
         return {alias:self.values[net].text for alias,net in self.design.aliases.items()}
@@ -167,16 +178,19 @@ class Simulator:
         net=self.design.aliases[signal]
         integer(tick,0,self.tick,"observed tick")
         if delta is not None:integer(delta,0,100000,"observed delta")
-        value=self.initial_values[net]
-        for c in self.trace:
-            if c.tick>tick or (c.tick==tick and delta is not None and c.delta>delta): break
-            if c.signal==net: value=c.new
-        return value
+        i=bisect_right(self.trace_keys[net],(tick,100000 if delta is None else delta))
+        return self.by_net[net][i-1].new if i else self.initial_values[net]
+
+    def trace_window(self,signal,start,end):
+        integer(start,0,self.tick,"start");integer(end,start,self.tick,"end")
+        net=self.design.aliases[signal];keys=self.trace_keys[net]
+        a=bisect_left(keys,(start,0));b=bisect_right(keys,(end,100000))
+        return self.by_net[net][a:b]
 
     def trace_data(self):
         return {"design_hash":self.design.hash,"tick_unit":self.design.config.get("tick_unit","ns"),
             "complete":self.complete,"until":self.tick,"initial":self.initial_values,"aliases":self.design.aliases,
-            "execution_hash":digest({"config":self.design.config,"stimuli":sorted({(x["tick"],x["driver"],x["value"]) for x in self.stimuli})}),
+            "execution_hash":digest({"config":self.design.config,"stimuli":sorted((t,driver,v.text) for (t,driver),v in self.seen_stim.items())}),
             "changes":[asdict(x) for x in self.trace],"diagnostics":self.diagnostics}
 
     def trace_hash(self):

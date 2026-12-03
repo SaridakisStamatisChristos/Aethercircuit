@@ -13,8 +13,8 @@ from .sim import Simulator,SimulationError
 from .lab import export_trace,run_testbench,AssertionFailure
 from .logic import integer
 from .render import pin_layout,svg,scene,waveform
-from .storage import workspace_path,save_project
-from .model import load_project
+from .storage import workspace_path,save_project,atomic_write
+from .model import load_project,canonical
 
 def empty_project():
     return {"schema_version":1,"project_id":"untitled","name":"Untitled circuit","top_module":"main",
@@ -37,28 +37,51 @@ class Studio:
         self.workspace.mkdir(parents=True,exist_ok=True)
         self.project=empty_project();self.revision=0;self.job=None;self.job_id=0
         self.undo=[];self.redo=[];self.filename=None;self.saved_revision=None
+        self.recovery_path=self.workspace/".aether-recovery.json"
+
+    def _recoverable(self):
+        return self.recovery_path.is_file() and not self.recovery_path.is_symlink()
+
+    def _checkpoint(self):
+        atomic_write(self.recovery_path,canonical(self.project))
+
+    def _history_push(self,stack,p):
+        stack.append(deepcopy(p))
+        while len(stack)>100 or sum(len(canonical(x)) for x in stack)>32*1024*1024:
+            stack.pop(0)
+
+    def recover(self,rev):
+        self._check(rev)
+        if not self._recoverable():raise ValueError("no recovery checkpoint")
+        p=load_project(self.recovery_path)
+        self.new(rev,p)
+        self._checkpoint()
+        return self.snapshot()
 
     def _check(self,rev):
         if type(rev) is not int or rev!=self.revision:raise Conflict("STALE_REVISION")
 
     def snapshot(self):
         return {"project":self.project,"revision":self.revision,"filename":self.filename,
-                "saved_revision":self.saved_revision,"job":self.status()}
+                "saved_revision":self.saved_revision,"recovery_available":self._recoverable(),"job":self.status()}
 
     def edit(self,p,rev):
         self._check(rev);validate_project(p)
-        self.undo.append(deepcopy(self.project));self.undo=self.undo[-100:];self.redo=[]
+        self._history_push(self.undo,self.project);self.redo=[]
+        atomic_write(self.recovery_path,canonical(p))
         self.project=deepcopy(p);self.revision+=1
         return self.snapshot()
 
     def history(self,rev,redo=False):
         self._check(rev);a,b=(self.redo,self.undo) if redo else (self.undo,self.redo)
-        if a:b.append(self.project);self.project=a.pop();self.revision+=1
+        if a:
+            self._history_push(b,self.project);atomic_write(self.recovery_path,canonical(a[-1]));self.project=a.pop();self.revision+=1
         return self.snapshot()
 
     def new(self,rev,p=None):
         self._check(rev);self.project=deepcopy(p or empty_project());validate_project(self.project)
         self.revision+=1;self.undo=[];self.redo=[];self.filename=None;self.saved_revision=None;self.job=None
+        self.recovery_path.unlink(missing_ok=True)
         return self.snapshot()
 
     def save(self,name,rev):
@@ -68,6 +91,7 @@ class Studio:
         if p.exists() and self.filename!=name:raise Conflict("FILE_EXISTS")
         if self.filename==name and p.exists() and self.saved_revision!=digest(load_project(p)):raise Conflict("FILE_CHANGED_ON_DISK")
         self.saved_revision=save_project(p,self.project,self.saved_revision if p.exists() else None);self.filename=name
+        self.recovery_path.unlink(missing_ok=True)
         return self.snapshot()
 
     def open(self,name,rev):
@@ -96,16 +120,19 @@ class Studio:
         if not self.job or id!=self.job["id"]:raise Conflict("STALE_JOB")
         j=self.job;s=j["sim"]
         if action=="cancel":
-            s.cancel();j["state"]="cancelled";return self.status()
+            if j["state"]!="done":s.cancel();j["state"]="cancelled"
+            return self.status()
         if action=="pause":
             if j["state"]=="running":j["state"]="paused"
             return self.status()
         if j["state"] in ("done","cancelled","failed"):return self.status()
         if action=="resume":j["state"]="running";return self.status()
         if action=="advance" and j["state"]!="running":return self.status()
-        if action not in ("advance","step","delta"):raise ValueError("unknown job action")
+        if action not in ("advance","step","delta","clock"):raise ValueError("unknown job action")
         try:
-            if action=="delta":
+            if action=="clock":
+                j["state"]="paused" if s.step_clock(j["until"]) else "done"
+            elif action=="delta":
                 if s.queue_initial or s.queue and s.queue[0][0]<=j["until"]:s.step_delta()
                 j["state"]="paused"
             else:
@@ -122,13 +149,15 @@ class Studio:
         s=self.job["sim"];start=integer(start,0,s.tick,"start");end=integer(end,start,s.tick,"end")
         if signal not in s.design.aliases:raise ValueError("unknown signal")
         net=s.design.aliases[signal]
-        changes=[{"tick":x.tick,"delta":x.delta,"value":x.new} for x in s.trace if x.signal==net and start<=x.tick<=end]
+        changes=[{"tick":x.tick,"delta":x.delta,"value":x.new} for x in s.trace_window(signal,start,end)]
         if len(changes)>20000:raise ValueError("trace window exceeds 20000 transitions; zoom in")
         return {"initial":s.value_at(signal,start),"changes":changes,"value":s.value_at(signal,end)}
 
 def make_server(workspace,port=8765):
     state=Studio(workspace);token=secrets.token_urlsafe(32)
     class Handler(BaseHTTPRequestHandler):
+        def setup(self):
+            super().setup();self.connection.settimeout(15)
         def log_message(self,*args):pass
         def reply(self,status,data,mime="application/json"):
             if not isinstance(data,bytes):data=json.dumps(data,ensure_ascii=False).encode()
@@ -166,6 +195,7 @@ def make_server(workspace,port=8765):
                 if p=="/api/v1/edit":data=state.edit(b["project"],b["revision"])
                 elif p=="/api/v1/history":data=state.history(b["revision"],b.get("redo",False))
                 elif p=="/api/v1/new":data=state.new(b["revision"])
+                elif p=="/api/v1/recover":data=state.recover(b["revision"])
                 elif p=="/api/v1/save":data=state.save(b["name"],b["revision"])
                 elif p=="/api/v1/open":data=state.open(b["name"],b["revision"])
                 elif p=="/api/v1/geometry":data=state.geometry(b["module"])

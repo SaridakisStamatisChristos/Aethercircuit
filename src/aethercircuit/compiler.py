@@ -2,6 +2,7 @@
 from dataclasses import dataclass
 from types import MappingProxyType
 from collections import defaultdict
+from copy import deepcopy
 from .components import ports,Port
 from .model import validate_project,indexed,design_hash
 
@@ -55,12 +56,32 @@ def strongly_connected(graph):
 def compile_design(p):
     validate_project(p)
     mods=indexed(p["modules"])
+    # Validate connectivity for every module, including unused definitions.
+    for mid,m in sorted(mods.items()):
+        insts=indexed(m["instances"]);declared=indexed(m["ports"])
+        specs={}
+        for iid,i in insts.items():
+            specs[iid]=({k:Port(v["direction"],v["width"]) for k,v in indexed(mods[i["params"]["module"]]["ports"]).items()} if i["kind"]=="module" else ports(i["kind"],i["params"]))
+        seen=set()
+        for n in m["nets"]:
+            boundary=[];internal_drivers=[]
+            for iid,pin in n["endpoints"]:
+                ps=({k:Port(v["direction"],v["width"]) for k,v in declared.items()} if iid=="@" else specs.get(iid,{}))
+                key=(iid,pin)
+                if key in seen:raise ValueError(f"{mid}: double-connected port {key}")
+                seen.add(key)
+                if pin not in ps:raise ValueError(f"{mid}: unknown endpoint {key}")
+                if ps[pin].width!=n["width"]:raise ValueError(f"{mid}: width mismatch {key}")
+                if iid=="@":boundary.append(ps[pin].direction)
+                elif ps[pin].direction in ("out","inout"):internal_drivers.append(key)
+            if "in" in boundary and internal_drivers:
+                raise ValueError(f"{mid}/{n['id']}: input port driven internally")
     # Check every module, even unused definitions, before expansion.
     graph={mid:{i["params"]["module"] for i in m["instances"] if i["kind"]=="module"} for mid,m in mods.items()}
     cycles=strongly_connected(graph)
     if cycles: raise ValueError(f"recursive module cycle: {cycles[0]}")
     widths={}; parent={}; raw={}; diag=[]; count=0; cells=0
-    config=dict(p["simulation"]); cap=config.get("max_nodes",100000)
+    config=deepcopy(p["simulation"]); cap=config.get("max_nodes",100000)
     def net(name,w):
         if name in widths:
             raise ValueError(f"duplicate expanded net {name}")
@@ -117,7 +138,7 @@ def compile_design(p):
                 if i["kind"] in ("ram","rom"):
                     cells+=i["params"].get("depth",1<<i["params"].get("addr_width",8))
                     if cells>config.get("max_cells",1000000): raise ValueError("memory cell cap")
-                raw[ip]=Node(ip,i["kind"],dict(i["params"]),ins,outs)
+                raw[ip]=Node(ip,i["kind"],deepcopy(i["params"]),ins,outs)
         return external
     elaborate(p["top_module"],p["top_module"],0)
     # Canonical representative can never depend on input ordering.
