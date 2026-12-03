@@ -1,0 +1,2 @@
+# Development contract
+Read docs/evidence/ledger.md and docs/contracts.md. Campaigns A–F precede G–L. One Python simulation authority; no JS simulator. Preserve four-state widths, simultaneous batches, transport delay, hierarchy, deterministic trace and atomic persistence. No execution of project-supplied code. Scope tests during development; complete Windows/Ubuntu matrix at integration. Do not waive gates, invent evidence, merge or publish without authorization. License not yet selected. Record exact SHA and actual evidence.
