@@ -43,6 +43,15 @@ def pin_layout(project,module):
         for side,group in ((0,ins),(1,outs)):
             for j,(p,v) in enumerate(group):
                 anchors[(iid,p)]=(x+w*side,y+42+24*j,v.width,side)
+    # Boundary pins belong to the module, not to an electrical primitive.
+    left=min((b[0] for b in boxes.values()),default=0)-70
+    right=max((b[0]+b[2] for b in boxes.values()),default=200)+70
+    top=min((b[1] for b in boxes.values()),default=0)
+    counts={"in":0,"out":0,"inout":0}
+    for p in sorted(m["ports"],key=lambda p:p["id"]):
+        direction=p["direction"];j=counts[direction];counts[direction]+=1
+        side=1 if direction in ("in","inout") else 0
+        anchors[("@",p["id"])]=(left if side else right,top+42+32*j,p["width"],side)
     return boxes,anchors
 
 def scene(project,values=None,module=None,theme="dark",width=1280,height=720,caption="",camera=None):
@@ -56,9 +65,9 @@ def scene(project,values=None,module=None,theme="dark",width=1280,height=720,cap
     s.text(30,24,project["name"][:110],ink,24)
     s.text(30,55,"DIGITAL LAB  /  "+module.upper(),hi,13)
     # Reserve bottom margin for legend/captions. Common coordinates are used for both backends.
-    if boxes:
-        x0=min(b[0] for b in boxes.values())-30;y0=min(b[1] for b in boxes.values())-30
-        x1=max(b[0]+b[2] for b in boxes.values())+30;y1=max(b[1]+b[3] for b in boxes.values())+30
+    if boxes or anchors:
+        x0=min([b[0] for b in boxes.values()]+[a[0] for a in anchors.values()])-45;y0=min([b[1] for b in boxes.values()]+[a[1] for a in anchors.values()])-30
+        x1=max([b[0]+b[2] for b in boxes.values()]+[a[0] for a in anchors.values()])+45;y1=max([b[1]+b[3] for b in boxes.values()]+[a[1] for a in anchors.values()])+30
     else:x0=y0=0;x1=y1=100
     scale=min((width-60)/(x1-x0),(height-155)/(y1-y0))
     scale=min(scale,2.0)
@@ -68,11 +77,26 @@ def scene(project,values=None,module=None,theme="dark",width=1280,height=720,cap
     def line(a,b,col,w=2,dash=False):
         s.line(*xy(*a),*xy(*b),col,max(1,w*scale),dash)
     def label(x,y,t,col=ink,size=12):s.text(*xy(x,y),t,col,max(7,size*scale))
+    # Select a unique module instance path; never display another module's state by suffix.
+    modules=indexed(project["modules"]);paths=[]
+    def walk(mid,path,depth=0):
+        if depth>64:return
+        if mid==module:paths.append(path)
+        for i in modules[mid]["instances"]:
+            if i["kind"]=="module":walk(i["params"]["module"],path+"/"+i["id"],depth+1)
+    if values:walk(project["top_module"],project["top_module"])
+    prefix=paths[0] if len(paths)==1 else None
+    routes=project["layout"].get(module,{}).get("routes",{})
     for n in sorted(m["nets"],key=lambda x:x["id"]):
-        value=values.get(module+"/"+n["id"],values.get(project["top_module"]+"/cpu/"+n["id"],"Z"*n["width"]))
+        value=values.get(prefix+"/"+n["id"],"Z"*n["width"]) if prefix else "Z"*n["width"]
         color=xcol if "X" in value else zcol if "Z" in value else hi if "1" in value else lo
         pts=[anchors[tuple(e)] for e in n["endpoints"] if tuple(e) in anchors]
         if len(pts)<2:continue
+        if len(pts)==2 and routes.get(n["id"]):
+            points=[pts[0][:2],*routes[n["id"]],pts[1][:2]]
+            for a,b in zip(points,points[1:]):line(a,b,color,3 if n["width"]>1 else 2,"X" in value or "Z" in value)
+            label(points[1][0]+5,points[1][1]-15,n["id"]+" "+value[:20],color,10)
+            continue
         # A trunk is electrical only for this explicit net; crossings never merge.
         trunk=round(sum(p[0]+(20 if p[3] else -20) for p in pts)/len(pts))
         ys=[p[1] for p in pts]
@@ -90,6 +114,10 @@ def scene(project,values=None,module=None,theme="dark",width=1280,height=720,cap
             s.circle(*xy(ax,ay),max(2,3*scale),ink)
             txt=pin+(f"[{pw}]" if pw>1 else "")
             label(ax-len(txt)*6-8 if side else ax+8,ay-8,txt,ink,10)
+    for (iid,pin),(ax,ay,pw,side) in anchors.items():
+        if iid=="@":
+            s.circle(*xy(ax,ay),max(3,5*scale),hi)
+            label(ax-12 if side else ax+8,ay-18,pin+" ["+str(pw)+"]",ink,11)
     legend=[("1 HIGH",hi),("0 LOW",lo),("X UNKNOWN",xcol),("Z HIGH-Z",zcol)]
     for j,(t,c) in enumerate(legend):s.text(30+j*(width-60)/4,height-38,t,c,13)
     if caption:s.text(30,height-63,caption[:160],ink,15)

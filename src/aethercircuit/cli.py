@@ -27,7 +27,7 @@ def main(argv=None):
     tt=sub.add_parser("truth-table");tt.add_argument("project");tt.add_argument("--inputs",required=True);tt.add_argument("--outputs",required=True);tt.add_argument("--until",type=int,default=0)
     for name,formats in (("export",["svg","png"]),("waveform",["svg","png","vcd","csv","json"]),("render",["mp4"])):
         e=sub.add_parser(name);e.add_argument("project");e.add_argument("--format",choices=formats,default=formats[0]);e.add_argument("--output",required=True);e.add_argument("--until",type=int,default=None);e.add_argument("--bench");e.add_argument("--module");e.add_argument("--theme",choices=["dark","light","textbook","cinematic"],default="dark");e.add_argument("--width",type=int,default=1280);e.add_argument("--height",type=int,default=720);e.add_argument("--overwrite",action="store_true")
-        if name=="render":e.add_argument("--fps",type=int,default=24);e.add_argument("--frames",type=int,default=48);e.add_argument("--presentation")
+        if name=="render":e.add_argument("--fps",type=int,default=24);e.add_argument("--frames",type=int,default=48);e.add_argument("--presentation");e.add_argument("--audio")
     ex=sub.add_parser("examples");ex.add_argument("action",choices=["list"]);ex.add_argument("--root",default="examples")
     args=p.parse_args(argv)
     try:
@@ -61,7 +61,7 @@ def main(argv=None):
             from .video import render_video
             if args.presentation not in (None,"lesson"):
                 raise ValueError("only the default lesson presentation is implemented")
-            result=render_video(project,sim,output,fps=args.fps,frames=args.frames,width=args.width,height=args.height,theme=args.theme,module=args.module,overwrite=args.overwrite)
+            result=render_video(project,sim,output,fps=args.fps,frames=args.frames,width=args.width,height=args.height,theme=args.theme,module=args.module,overwrite=args.overwrite,audio=args.audio)
             print(json.dumps(result,indent=2));return 0
         if args.format in ("json","csv","vcd"):
             data=export_trace(sim,args.format).encode()

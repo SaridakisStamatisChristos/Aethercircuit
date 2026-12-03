@@ -22,8 +22,9 @@ function netValue(n){
  if(!job||job.revision!==state.revision)return "Z".repeat(n.width);
  const direct=job.values[moduleId+"/"+n.id];if(direct!==undefined)return direct;
  if(moduleId===state.project.top_module)return "Z".repeat(n.width);
- const matches=Object.entries(job.values).filter(([k])=>k.endsWith("/"+n.id));
- return matches.length===1?matches[0][1]:"Z".repeat(n.width);
+ const paths=[];function walk(mid,path,depth=0){if(depth>64)return;if(mid===moduleId)paths.push(path);for(const i of state.project.modules.find(m=>m.id===mid).instances)if(i.kind==="module")walk(i.params.module,path+"/"+i.id,depth+1);}
+ walk(state.project.top_module,state.project.top_module);
+ return paths.length===1?(job.values[paths[0]+"/"+n.id]??"Z".repeat(n.width)):"Z".repeat(n.width);
 }
 function color(v){return v.includes("X")?"var(--x)":v.includes("Z")?"var(--z)":v.includes("1")?"var(--hi)":"var(--lo)";}
 function draw(){
@@ -36,8 +37,12 @@ function draw(){
    const attrs={class:"wire"+(selected?.kind==="net"&&selected.id===n.id?" selected":""),"data-net":n.id,stroke,"stroke-width":n.width>1?4:2};
    if(/[XZ]/.test(value))attrs["stroke-dasharray"]="6 5";
    const wire=el("g",{"data-net":n.id});
+   const route=state.project.layout[moduleId]?.routes?.[n.id];
+   if(pts.length===2&&route?.length){wire.append(el("polyline",{...attrs,points:[[pts[0].x,pts[0].y],...route,[pts[1].x,pts[1].y]].map(p=>p.join(",")).join(" ")}));}
+   else{
    wire.append(el("line",{...attrs,x1:trunk,y1:Math.min(...ys),x2:trunk,y2:Math.max(...ys)}));
    for(const p of pts){wire.append(el("line",{...attrs,x1:p.x,y1:p.y,x2:trunk,y2:p.y}));if(pts.length>2)wire.append(el("circle",{cx:trunk,cy:p.y,r:4,fill:stroke,"data-net":n.id}));}
+   }
    wire.append(el("text",{x:trunk+5,y:Math.min(...ys)-6,fill:stroke,"font-size":11,"data-net":n.id},n.id+" "+value.slice(0,20)));
    wire.onclick=e=>{e.stopPropagation();selected={kind:"net",id:n.id};inspect();draw();};g.append(wire);
  }
@@ -55,11 +60,15 @@ function draw(){
      group.append(c);group.append(el("text",{x:p.x+(p.direction==="out"?-9:9),y:p.y+4,"text-anchor":p.direction==="out"?"end":"start",class:"node-text","font-size":11},p.pin+(p.width>1?"["+p.width+"]":"")));
    }g.append(group);
  }
+ for(const p of geometry.pins.filter(p=>p.instance==="@")){
+    const c=el("circle",{cx:p.x,cy:p.y,r:7,class:"pin","data-instance":"@","data-pin":p.pin,tabindex:0,role:"button","aria-label":"module "+p.pin});
+    c.onclick=e=>{e.stopPropagation();connect(p).catch(error);};g.append(c);g.append(el("text",{x:p.x,y:p.y-10,class:"node-text","font-size":12},p.pin+" ["+p.width+"]"));
+ }
 }
 function inspect(){
  const m=current(),i=selected?.kind==="node"?m.instances.find(x=>x.id===selected.id):null;
  $("selection").textContent=i?i.id+" · "+i.kind:selected?.kind==="net"?selected.id:"Select a component or wire.";
- $("params").value=i?JSON.stringify(i.params,null,2):"";
+ $("params").value=i?JSON.stringify(i.params,null,2):selected?.kind==="net"?JSON.stringify(state.project.layout[moduleId]?.routes?.[selected.id]||[]):"";
 }
 function palette(){
  $("palette").replaceChildren();
@@ -90,7 +99,7 @@ async function connect(pin){
  if(a.width!==b.width){draw();throw new Error("Pin widths differ");}
  await change((p,m)=>{
    const na=netFor(m,a.instance,a.pin),nb=netFor(m,b.instance,b.pin);
-   if(na&&nb&&na!==nb){if(!confirm("Join these two logical nets?"))return;na.endpoints.push(...nb.endpoints);m.nets=m.nets.filter(n=>n!==nb);selected={kind:"net",id:na.id};}
+   if(na&&nb&&na!==nb){if(!confirm("Join these two logical nets?"))return;na.endpoints.push(...nb.endpoints);m.nets=m.nets.filter(n=>n!==nb);if(p.layout[moduleId]?.routes)delete p.layout[moduleId].routes[nb.id];selected={kind:"net",id:na.id};}
    else if(na||nb){const n=na||nb,x=na?b:a;if(!n.endpoints.some(e=>e[0]===x.instance&&e[1]===x.pin))n.endpoints.push([x.instance,x.pin]);selected={kind:"net",id:n.id};}
    else{const id=newId("net",m);m.nets.push({id,width:a.width,endpoints:[[a.instance,a.pin],[b.instance,b.pin]]});selected={kind:"net",id};}
  });
@@ -114,7 +123,7 @@ canvas.addEventListener("pointerup",e=>{
 });
 canvas.addEventListener("wheel",e=>{e.preventDefault();const p=world(e),f=e.deltaY>0?1.12:.89,w=Math.min(100000,Math.max(100,view[2]*f)),s=w/view[2];view=[p.x+(view[0]-p.x)*s,p.y+(view[1]-p.y)*s,w,view[3]*s];setView();},{passive:false});
 function fit(){const bs=Object.values(geometry.boxes);if(!bs.length){view=[0,0,1000,650];}else{const x=Math.min(...bs.map(b=>b[0]))-60,y=Math.min(...bs.map(b=>b[1]))-60;view=[x,y,Math.max(400,Math.max(...bs.map(b=>b[0]+b[2]))-x+60),Math.max(300,Math.max(...bs.map(b=>b[1]+b[3]))-y+60)];}setView();}
-async function remove(){if(!selected)return;const s=selected;selected=null;await change((p,m)=>{if(s.kind==="node"){m.instances=m.instances.filter(i=>i.id!==s.id);m.nets=m.nets.map(n=>({...n,endpoints:n.endpoints.filter(e=>e[0]!==s.id)})).filter(n=>n.endpoints.length);delete p.layout[moduleId]?.positions[s.id];}else m.nets=m.nets.filter(n=>n.id!==s.id);});}
+async function remove(){if(!selected)return;const s=selected;selected=null;await change((p,m)=>{if(s.kind==="node"){m.instances=m.instances.filter(i=>i.id!==s.id);m.nets=m.nets.map(n=>({...n,endpoints:n.endpoints.filter(e=>e[0]!==s.id)})).filter(n=>n.endpoints.length);delete p.layout[moduleId]?.positions[s.id];}else m.nets=m.nets.filter(n=>n.id!==s.id);if(p.layout[moduleId]?.routes)for(const id of Object.keys(p.layout[moduleId].routes))if(!m.nets.some(n=>n.id===id))delete p.layout[moduleId].routes[id];});}
 function updateJob(j){job=j;if(!j)return;$("logical-time").textContent="t = "+j.tick+" "+(state.project.simulation.tick_unit||"ns");$("diagnostics").textContent=j.error||JSON.stringify(j.diagnostics,null,2);status(j.state+" · "+j.events+" events"+(j.revision!==state.revision?" · older revision":""));draw();}
 async function start(){generation++;const bench=state.project.testbenches.find(b=>b.id===$("bench-id").value);updateJob(await api("start",{revision:state.revision,until:Number($("until").value),bench:bench?.id}));}
 async function action(a){if(!job||job.revision!==state.revision)await start();updateJob(await api("job",{id:job.id,action:a}));}
@@ -127,7 +136,7 @@ on("save",async()=>{const name=state.filename||prompt("Workspace filename","circ
 for(const id of ["undo","redo"])on(id,async()=>{state=await api("history",{revision:state.revision,redo:id==="redo"});selected=null;await refresh();});
 on("validate",async()=>{const d=await api("validate",{});$("diagnostics").textContent=JSON.stringify(d,null,2);status("Valid design");});
 on("fit",fit);on("delete",remove);
-on("apply-params",async()=>{if(selected?.kind!=="node")return;const params=JSON.parse($("params").value);await change((p,m)=>{m.instances.find(i=>i.id===selected.id).params=params;});});
+on("apply-params",async()=>{if(!selected)return;const params=JSON.parse($("params").value);await change((p,m)=>{if(selected.kind==="node")m.instances.find(i=>i.id===selected.id).params=params;else{p.layout[moduleId]??={positions:{}};p.layout[moduleId].routes??={};p.layout[moduleId].routes[selected.id]=params;}});});
 on("run",async()=>{await start();await action("resume");await pump(generation);});
 on("pause",async()=>{generation++;if(job)await action("pause");});
 on("step",async()=>{generation++;await action("step");await wave();});

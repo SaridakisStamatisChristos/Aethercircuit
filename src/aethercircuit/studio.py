@@ -6,7 +6,7 @@ from pathlib import Path
 import json
 import secrets
 from urllib.parse import urlparse
-from .model import validate_project,loads,indexed,digest,MAX_BYTES,MAX_TICK
+from .model import validate_project,loads,indexed,digest,MAX_BYTES,MAX_TICK,expand_stimuli
 from .compiler import compile_design
 from .components import KINDS,ports
 from .sim import Simulator,SimulationError
@@ -83,7 +83,7 @@ class Studio:
         b=indexed(project["testbenches"]).get(bench) if bench else None
         if bench and not b:raise ValueError("unknown bench")
         until=integer(until,0,design.config.get("max_tick",MAX_TICK),"until")
-        sim=Simulator(design,b["stimuli"] if b else ())
+        sim=Simulator(design,expand_stimuli(b["stimuli"],b["until"]) if b else ())
         self.job_id+=1;self.job={"id":self.job_id,"revision":rev,"project":project,"sim":sim,"until":until,"state":"paused","error":None}
         return self.status()
 
