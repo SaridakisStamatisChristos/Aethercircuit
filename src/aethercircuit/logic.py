@@ -104,7 +104,7 @@ def gate(kind, *values):
             raise ValueError("unary gate arity")
         return values[0] if kind == "wire" else (values[0].normalized() if kind == "buf" else Bits(values[0].text.translate(str.maketrans("01Z","10X"))))
     negated = kind in ("nand","nor","xnor")
-    op = kind[1:] if negated else kind
+    op = {"nand":"and","nor":"or","xnor":"xor"}.get(kind,kind)
     if op not in ("and","or","xor") or len(values) < 2:
         raise ValueError("invalid gate")
     out = []
