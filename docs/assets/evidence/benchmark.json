@@ -1,0 +1,68 @@
+{
+  "platform": "Linux-7.0.0-1018-aws-x86_64-with-glibc2.39",
+  "processor": "x86_64",
+  "machine": "x86_64",
+  "cpu_count": 4,
+  "python": "3.11.18",
+  "sha": "a1f19e103981a73f838c86d3211ed76d35da4096",
+  "memory_note": "tracemalloc peak Python allocations, not RSS",
+  "workloads": [
+    {
+      "gates": 1000,
+      "repeats": [
+        {
+          "compile_seconds": 0.0252440609999951,
+          "simulate_seconds": 0.028713333000013108
+        },
+        {
+          "compile_seconds": 0.02186752500000466,
+          "simulate_seconds": 0.02860466500001735
+        },
+        {
+          "compile_seconds": 0.026893544000017755,
+          "simulate_seconds": 0.028737248999988196
+        }
+      ],
+      "median_compile_seconds": 0.0252440609999951,
+      "median_simulate_seconds": 0.028713333000013108,
+      "peak_python_bytes": 4486449,
+      "events": 3003,
+      "transitions": 3003,
+      "trace_hash": "1b885a41225b0263b8c3f8b9bfc93335a065946328b13aa6fc018a1ca952e486"
+    },
+    {
+      "gates": 10000,
+      "repeats": [
+        {
+          "compile_seconds": 0.2808362950000003,
+          "simulate_seconds": 0.3436174429999994
+        },
+        {
+          "compile_seconds": 0.27795036800000616,
+          "simulate_seconds": 0.35606879799999547
+        },
+        {
+          "compile_seconds": 0.31667222999999467,
+          "simulate_seconds": 0.35848235399998885
+        }
+      ],
+      "median_compile_seconds": 0.2808362950000003,
+      "median_simulate_seconds": 0.35606879799999547,
+      "peak_python_bytes": 37375854,
+      "events": 30003,
+      "transitions": 30003,
+      "trace_hash": "777ee35d73af7aabc1fb47b57ea035909253b4faa656039e2d3026dd2a0d39d4"
+    }
+  ],
+  "physical_ram_bytes": 16464277504,
+  "geometry_500": {
+    "seconds": 0.08586982700001045,
+    "components": 500,
+    "diagnostics": 0
+  },
+  "trace_window_100k": {
+    "seconds": 3.228899998930501e-05,
+    "total_transitions": 200002,
+    "window_transitions": 1001
+  }
+}

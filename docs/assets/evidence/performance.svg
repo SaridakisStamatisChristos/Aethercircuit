@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 480" width="1200" height="480" role="img" aria-label="Measured compile, simulation and packed gate timings">
+<rect width="1200" height="480" rx="20" fill="#101d2b"/>
+<g font-family="system-ui,Arial,sans-serif" fill="#e1e9f2">
+<text x="34" y="46" font-size="25" font-weight="700">Measured CPU performance</text>
+<text x="34" y="72" font-size="14" fill="#9bb2c5">Verified Ubuntu runner · lower is better · milliseconds</text>
+<rect x="28" y="98" width="568" height="332" rx="15" fill="#172737" stroke="#30495d"/>
+<rect x="610" y="98" width="562" height="332" rx="15" fill="#172737" stroke="#30495d"/>
+<text x="50" y="130" font-size="19" fill="#e1e9f2" font-weight="650">Compile and simulate</text>
+<text x="50" y="153" font-size="13" fill="#a4bbcb" font-weight="400">Three-run median · separate operations</text>
+<text x="50" y="184" font-size="14" fill="#e1e9f2" font-weight="400">1,000 gates · compile</text>
+<rect x="50" y="194" width="440" height="20" rx="5" fill="#26394a"/>
+<rect x="50" y="194" width="27.768" height="20" rx="5" fill="#76aaf1"/>
+<text x="500" y="209" font-size="14" fill="#dbe9f5" font-weight="650">25.24</text>
+<text x="50" y="238" font-size="14" fill="#e1e9f2" font-weight="400">1,000 gates · simulate</text>
+<rect x="50" y="248" width="440" height="20" rx="5" fill="#26394a"/>
+<rect x="50" y="248" width="31.585" height="20" rx="5" fill="#5bd3bf"/>
+<text x="500" y="263" font-size="14" fill="#dbe9f5" font-weight="650">28.71</text>
+<text x="50" y="296" font-size="14" fill="#e1e9f2" font-weight="400">10,000 gates · compile</text>
+<rect x="50" y="306" width="440" height="20" rx="5" fill="#26394a"/>
+<rect x="50" y="306" width="308.920" height="20" rx="5" fill="#76aaf1"/>
+<text x="500" y="321" font-size="14" fill="#dbe9f5" font-weight="650">280.84</text>
+<text x="50" y="350" font-size="14" fill="#e1e9f2" font-weight="400">10,000 gates · simulate</text>
+<rect x="50" y="360" width="440" height="20" rx="5" fill="#26394a"/>
+<rect x="50" y="360" width="391.676" height="20" rx="5" fill="#5bd3bf"/>
+<text x="500" y="375" font-size="14" fill="#dbe9f5" font-weight="650">356.07</text>
+<text x="632" y="130" font-size="19" fill="#e1e9f2" font-weight="650">1,000 pairs × 256-bit AND</text>
+<text x="632" y="153" font-size="13" fill="#a4bbcb" font-weight="400">Same vectors and result parity</text>
+<text x="632" y="184" font-size="14" fill="#e1e9f2" font-weight="400">Reference median</text>
+<rect x="632" y="194" width="425" height="20" rx="5" fill="#26394a"/>
+<rect x="632" y="194" width="400.308" height="20" rx="5" fill="#95a8ba"/>
+<text x="1067" y="209" font-size="14" fill="#dbe9f5" font-weight="650">56.51</text>
+<text x="632" y="248" font-size="14" fill="#e1e9f2" font-weight="400">Packed first pass</text>
+<rect x="632" y="258" width="425" height="20" rx="5" fill="#26394a"/>
+<rect x="632" y="258" width="253.372" height="20" rx="5" fill="#76aaf1"/>
+<text x="1067" y="273" font-size="14" fill="#dbe9f5" font-weight="650">35.77</text>
+<text x="632" y="312" font-size="14" fill="#e1e9f2" font-weight="400">Packed warm median</text>
+<rect x="632" y="322" width="425" height="20" rx="5" fill="#26394a"/>
+<rect x="632" y="322" width="10.426" height="20" rx="5" fill="#5bd3bf"/>
+<text x="1067" y="337" font-size="14" fill="#dbe9f5" font-weight="650">1.47</text>
+<text x="632" y="390" font-size="17" fill="#5bd3bf" font-weight="650">38.4× warm-cache median ratio</text>
+<text x="34" y="459" font-size="13" fill="#9bb2c5" font-weight="400">Source: a1f19e1 / run 47131023691. Warm-cache primitive timing is not whole-simulator acceleration.</text>
+</g></svg>

@@ -1,0 +1,374 @@
+{
+  "schema_version": 1,
+  "seed": 9001,
+  "head_sha": "a1f19e103981a73f838c86d3211ed76d35da4096",
+  "python": "3.11.18",
+  "platform": "Linux-7.0.0-1018-aws-x86_64-with-glibc2.39",
+  "cpu_count": 4,
+  "workloads": [
+    {
+      "project": "arithmetic/half-adder.acircuit.json",
+      "trace_hash": "2b857cfa4cc157e22369178c96eeb5785f52e7cd649ab1fed5b83924c0f8666d",
+      "repeats": [
+        {
+          "backend": "reference",
+          "raw_seconds": [
+            {
+              "compile": 0.00031981900002620023,
+              "simulate": 0.0002252080000175738,
+              "export": 7.992600001216488e-05
+            },
+            {
+              "compile": 0.0002515450000259989,
+              "simulate": 0.0001765680000289649,
+              "export": 5.98840000520795e-05
+            },
+            {
+              "compile": 0.0002081619999785289,
+              "simulate": 0.00020138900003985327,
+              "export": 5.8283000043957145e-05
+            }
+          ],
+          "median": {
+            "compile": 0.0002515450000259989,
+            "simulate": 0.00020138900003985327,
+            "export": 5.98840000520795e-05
+          },
+          "range": {
+            "compile": 0.00011165700004767132,
+            "simulate": 4.8639999988608906e-05,
+            "export": 2.1642999968207732e-05
+          }
+        },
+        {
+          "backend": "packed",
+          "raw_seconds": [
+            {
+              "compile": 0.00021430699996471958,
+              "simulate": 0.00017774999997755003,
+              "export": 5.687600003057014e-05
+            },
+            {
+              "compile": 0.00021047399997087268,
+              "simulate": 0.0001337340000304721,
+              "export": 5.46159999998963e-05
+            },
+            {
+              "compile": 0.00020714599997972982,
+              "simulate": 0.00013401100000010047,
+              "export": 5.529000003434703e-05
+            }
+          ],
+          "median": {
+            "compile": 0.00021047399997087268,
+            "simulate": 0.00013401100000010047,
+            "export": 5.529000003434703e-05
+          },
+          "range": {
+            "compile": 7.160999984989758e-06,
+            "simulate": 4.4015999947077944e-05,
+            "export": 2.2600000306738366e-06
+          }
+        }
+      ],
+      "events": 7,
+      "trace_bytes": 960
+    },
+    {
+      "project": "stories/ripple.acircuit.json",
+      "trace_hash": "eb843da72a29eb07b32afe21c09b6d286ccd50845db2dd1e2d4c45302618c2ef",
+      "repeats": [
+        {
+          "backend": "reference",
+          "raw_seconds": [
+            {
+              "compile": 0.0003872180000143999,
+              "simulate": 0.0007158699999649798,
+              "export": 0.0002980049999905532
+            },
+            {
+              "compile": 0.0003853310000181409,
+              "simulate": 0.0006209530000091945,
+              "export": 0.00030987500002765955
+            },
+            {
+              "compile": 0.0003635570000142252,
+              "simulate": 0.000675155999999788,
+              "export": 0.0003030060000241974
+            }
+          ],
+          "median": {
+            "compile": 0.0003853310000181409,
+            "simulate": 0.000675155999999788,
+            "export": 0.0003030060000241974
+          },
+          "range": {
+            "compile": 2.366100000017468e-05,
+            "simulate": 9.491699995578529e-05,
+            "export": 1.1870000037106365e-05
+          }
+        },
+        {
+          "backend": "packed",
+          "raw_seconds": [
+            {
+              "compile": 0.00039276800004017787,
+              "simulate": 0.0006129219999593261,
+              "export": 0.00030741000000489294
+            },
+            {
+              "compile": 0.0003695430000334454,
+              "simulate": 0.0005986379999853852,
+              "export": 0.00028310600004033404
+            },
+            {
+              "compile": 0.0008684349999725782,
+              "simulate": 0.0006607049999729497,
+              "export": 0.00029218100002026404
+            }
+          ],
+          "median": {
+            "compile": 0.00039276800004017787,
+            "simulate": 0.0006129219999593261,
+            "export": 0.00029218100002026404
+          },
+          "range": {
+            "compile": 0.0004988919999391328,
+            "simulate": 6.206699998756449e-05,
+            "export": 2.4303999964558898e-05
+          }
+        }
+      ],
+      "events": 55,
+      "trace_bytes": 5394
+    },
+    {
+      "project": "sequential/counter.acircuit.json",
+      "trace_hash": "0f292049e2c10e3569c3d7a33b1cc3f6f35231f6faf704d267059436e76dfe49",
+      "repeats": [
+        {
+          "backend": "reference",
+          "raw_seconds": [
+            {
+              "compile": 0.0002977220000275338,
+              "simulate": 0.0014043809999861878,
+              "export": 0.00026215799999818046
+            },
+            {
+              "compile": 0.0002719789999900968,
+              "simulate": 0.0014105600000107188,
+              "export": 0.0002604190000283779
+            },
+            {
+              "compile": 0.00026784900001075584,
+              "simulate": 0.0013801650000004884,
+              "export": 0.00027249699996900745
+            }
+          ],
+          "median": {
+            "compile": 0.0002719789999900968,
+            "simulate": 0.0014043809999861878,
+            "export": 0.00026215799999818046
+          },
+          "range": {
+            "compile": 2.987300001677795e-05,
+            "simulate": 3.0395000010230433e-05,
+            "export": 1.2077999940629525e-05
+          }
+        },
+        {
+          "backend": "packed",
+          "raw_seconds": [
+            {
+              "compile": 0.00026837000001478373,
+              "simulate": 0.0015530759999933252,
+              "export": 0.0002615020000007462
+            },
+            {
+              "compile": 0.0002794789999711611,
+              "simulate": 0.0014392369999995935,
+              "export": 0.0002535209999905419
+            },
+            {
+              "compile": 0.0002777199999854929,
+              "simulate": 0.0013774429999671156,
+              "export": 0.0002551000000039494
+            }
+          ],
+          "median": {
+            "compile": 0.0002777199999854929,
+            "simulate": 0.0014392369999995935,
+            "export": 0.0002551000000039494
+          },
+          "range": {
+            "compile": 1.1108999956377374e-05,
+            "simulate": 0.00017563300002620963,
+            "export": 7.981000010204298e-06
+          }
+        }
+      ],
+      "events": 53,
+      "trace_bytes": 3804
+    },
+    {
+      "project": "sequential/ram-lab.acircuit.json",
+      "trace_hash": "4c973a27e335dd1c1cd897beaa198287672827c630cfbde7d381850590636f4d",
+      "repeats": [
+        {
+          "backend": "reference",
+          "raw_seconds": [
+            {
+              "compile": 0.00033529600000292703,
+              "simulate": 0.0002586479999990843,
+              "export": 8.24699999952827e-05
+            },
+            {
+              "compile": 0.00028364600001395956,
+              "simulate": 0.0002297839999982898,
+              "export": 7.683399996949447e-05
+            },
+            {
+              "compile": 0.0002777979999564195,
+              "simulate": 0.0002225089999683405,
+              "export": 7.790799998019793e-05
+            }
+          ],
+          "median": {
+            "compile": 0.00028364600001395956,
+            "simulate": 0.0002297839999982898,
+            "export": 7.790799998019793e-05
+          },
+          "range": {
+            "compile": 5.7498000046507514e-05,
+            "simulate": 3.613900003074377e-05,
+            "export": 5.636000025788235e-06
+          }
+        },
+        {
+          "backend": "packed",
+          "raw_seconds": [
+            {
+              "compile": 0.0002701220000176363,
+              "simulate": 0.0002720580000072914,
+              "export": 7.633900003156668e-05
+            },
+            {
+              "compile": 0.0002715560000297046,
+              "simulate": 0.00022536099999115322,
+              "export": 7.69790000276771e-05
+            },
+            {
+              "compile": 0.00027322600004708875,
+              "simulate": 0.00023620600001095227,
+              "export": 7.885100001203682e-05
+            }
+          ],
+          "median": {
+            "compile": 0.0002715560000297046,
+            "simulate": 0.00023620600001095227,
+            "export": 7.69790000276771e-05
+          },
+          "range": {
+            "compile": 3.104000029452436e-06,
+            "simulate": 4.669700001613819e-05,
+            "export": 2.5119999804701365e-06
+          }
+        }
+      ],
+      "events": 11,
+      "trace_bytes": 1314
+    },
+    {
+      "project": "gates/bus-join.acircuit.json",
+      "trace_hash": "c2b1253c292d08422ac74c2c2e6f9676c47b1e0f3b7c00f19b2882c9a3c570c0",
+      "repeats": [
+        {
+          "backend": "reference",
+          "raw_seconds": [
+            {
+              "compile": 0.00023017999996000071,
+              "simulate": 0.00020923799996808157,
+              "export": 6.363899996131295e-05
+            },
+            {
+              "compile": 0.0002564149999670917,
+              "simulate": 0.00019960200000923578,
+              "export": 6.231100002196399e-05
+            },
+            {
+              "compile": 0.0002158919999715181,
+              "simulate": 0.00018074600001227736,
+              "export": 5.994399998598965e-05
+            }
+          ],
+          "median": {
+            "compile": 0.00023017999996000071,
+            "simulate": 0.00019960200000923578,
+            "export": 6.231100002196399e-05
+          },
+          "range": {
+            "compile": 4.052299999557363e-05,
+            "simulate": 2.8491999955804204e-05,
+            "export": 3.6949999753232987e-06
+          }
+        },
+        {
+          "backend": "packed",
+          "raw_seconds": [
+            {
+              "compile": 0.0002121969999961948,
+              "simulate": 0.00022666099999923972,
+              "export": 0.00010415999997803738
+            },
+            {
+              "compile": 0.00021545499998865125,
+              "simulate": 0.0001806550000083007,
+              "export": 5.8717999991131364e-05
+            },
+            {
+              "compile": 0.00021658899999010828,
+              "simulate": 0.00017933999998831496,
+              "export": 5.854900001622809e-05
+            }
+          ],
+          "median": {
+            "compile": 0.00021545499998865125,
+            "simulate": 0.0001806550000083007,
+            "export": 5.8717999991131364e-05
+          },
+          "range": {
+            "compile": 4.391999993913487e-06,
+            "simulate": 4.732100001092476e-05,
+            "export": 4.5610999961809284e-05
+          }
+        }
+      ],
+      "events": 9,
+      "trace_bytes": 996
+    }
+  ],
+  "gpu": {
+    "available": false,
+    "reason": "ModuleNotFoundError: No module named 'cupy'",
+    "backend": "cupy"
+  },
+  "primitive_profile": "         756271 function calls in 0.174 seconds\n\n   Ordered by: cumulative time\n   List reduced from 16 to 12 due to restriction <12>\n\n   ncalls  tottime  percall  cumtime  percall filename:lineno(function)\n        1    0.001    0.001    0.174    0.174 /home/runner/work/Aethercircuit/Aethercircuit/benchmarks/expansion.py:27(<listcomp>)\n     1000    0.104    0.000    0.173    0.000 /opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/aethercircuit/logic.py:101(gate)\n   144165    0.026    0.000    0.042    0.000 {built-in method builtins.all}\n   336104    0.024    0.000    0.024    0.000 /opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/aethercircuit/logic.py:114(<genexpr>)\n   256000    0.013    0.000    0.013    0.000 {method 'append' of 'list' objects}\n     1000    0.000    0.000    0.003    0.000 <string>:2(__init__)\n     1000    0.002    0.000    0.002    0.000 /opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/aethercircuit/logic.py:17(__post_init__)\n     1000    0.001    0.000    0.002    0.000 /opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/aethercircuit/logic.py:80(same_width)\n     1000    0.001    0.000    0.001    0.000 /opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/aethercircuit/logic.py:81(<setcomp>)\n     1000    0.001    0.000    0.001    0.000 {method 'join' of 'str' objects}\n     3000    0.001    0.000    0.001    0.000 /opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/aethercircuit/logic.py:21(width)\n     6000    0.000    0.000    0.000    0.000 {built-in method builtins.len}\n\n\n",
+  "wide_gate_1000": {
+    "reference": {
+      "raw_seconds": [
+        0.05697670499995411,
+        0.0565140130000259,
+        0.05649366799997324
+      ],
+      "median_seconds": 0.0565140130000259
+    },
+    "packed": {
+      "raw_seconds": [
+        0.03577012400000967,
+        0.0014718830000219896,
+        0.0014379280000298422
+      ],
+      "median_seconds": 0.0014718830000219896
+    }
+  }
+}
