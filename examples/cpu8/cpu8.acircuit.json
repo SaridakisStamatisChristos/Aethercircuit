@@ -1,0 +1,1992 @@
+{
+  "schema_version": 1,
+  "project_id": "cpu8",
+  "name": "CPU8 — accumulator teaching machine",
+  "top_module": "main",
+  "modules": [
+    {
+      "id": "main",
+      "ports": [],
+      "instances": [
+        {
+          "id": "clock",
+          "kind": "clock",
+          "params": {
+            "initial": "0",
+            "high": 5,
+            "low": 5
+          }
+        },
+        {
+          "id": "reset",
+          "kind": "switch",
+          "params": {
+            "initial": "1"
+          }
+        },
+        {
+          "id": "cpu",
+          "kind": "module",
+          "params": {
+            "module": "core"
+          }
+        }
+      ],
+      "nets": [
+        {
+          "id": "clk",
+          "width": 1,
+          "endpoints": [
+            [
+              "clock",
+              "out"
+            ],
+            [
+              "cpu",
+              "clk"
+            ]
+          ]
+        },
+        {
+          "id": "rst",
+          "width": 1,
+          "endpoints": [
+            [
+              "reset",
+              "out"
+            ],
+            [
+              "cpu",
+              "reset"
+            ]
+          ]
+        },
+        {
+          "id": "pc",
+          "width": 8,
+          "endpoints": [
+            [
+              "cpu",
+              "pc"
+            ]
+          ]
+        },
+        {
+          "id": "acc",
+          "width": 8,
+          "endpoints": [
+            [
+              "cpu",
+              "acc"
+            ]
+          ]
+        },
+        {
+          "id": "z",
+          "width": 1,
+          "endpoints": [
+            [
+              "cpu",
+              "z"
+            ]
+          ]
+        },
+        {
+          "id": "halted",
+          "width": 1,
+          "endpoints": [
+            [
+              "cpu",
+              "halted"
+            ]
+          ]
+        },
+        {
+          "id": "retired",
+          "width": 1,
+          "endpoints": [
+            [
+              "cpu",
+              "retired"
+            ]
+          ]
+        },
+        {
+          "id": "opcode",
+          "width": 8,
+          "endpoints": [
+            [
+              "cpu",
+              "opcode"
+            ]
+          ]
+        },
+        {
+          "id": "operand",
+          "width": 8,
+          "endpoints": [
+            [
+              "cpu",
+              "operand"
+            ]
+          ]
+        },
+        {
+          "id": "active",
+          "width": 1,
+          "endpoints": [
+            [
+              "cpu",
+              "active"
+            ]
+          ]
+        },
+        {
+          "id": "write",
+          "width": 1,
+          "endpoints": [
+            [
+              "cpu",
+              "write"
+            ]
+          ]
+        },
+        {
+          "id": "valid",
+          "width": 1,
+          "endpoints": [
+            [
+              "cpu",
+              "valid"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "core",
+      "ports": [
+        {
+          "id": "clk",
+          "direction": "in",
+          "width": 1
+        },
+        {
+          "id": "reset",
+          "direction": "in",
+          "width": 1
+        },
+        {
+          "id": "pc",
+          "direction": "out",
+          "width": 8
+        },
+        {
+          "id": "acc",
+          "direction": "out",
+          "width": 8
+        },
+        {
+          "id": "z",
+          "direction": "out",
+          "width": 1
+        },
+        {
+          "id": "halted",
+          "direction": "out",
+          "width": 1
+        },
+        {
+          "id": "retired",
+          "direction": "out",
+          "width": 1
+        },
+        {
+          "id": "opcode",
+          "direction": "out",
+          "width": 8
+        },
+        {
+          "id": "operand",
+          "direction": "out",
+          "width": 8
+        },
+        {
+          "id": "active",
+          "direction": "out",
+          "width": 1
+        },
+        {
+          "id": "write",
+          "direction": "out",
+          "width": 1
+        },
+        {
+          "id": "valid",
+          "direction": "out",
+          "width": 1
+        }
+      ],
+      "instances": [
+        {
+          "id": "one",
+          "kind": "constant",
+          "params": {
+            "width": 1,
+            "initial": "1"
+          }
+        },
+        {
+          "id": "zero",
+          "kind": "constant",
+          "params": {
+            "width": 1,
+            "initial": "0"
+          }
+        },
+        {
+          "id": "zero8",
+          "kind": "constant",
+          "params": {
+            "width": 8,
+            "initial": "00000000"
+          }
+        },
+        {
+          "id": "pc",
+          "kind": "register",
+          "params": {
+            "width": 8,
+            "initial": "00000000",
+            "reset_value": "00000000"
+          }
+        },
+        {
+          "id": "acc",
+          "kind": "register",
+          "params": {
+            "width": 8,
+            "initial": "00000000",
+            "reset_value": "00000000"
+          }
+        },
+        {
+          "id": "zflag",
+          "kind": "register",
+          "params": {
+            "width": 1,
+            "initial": "1",
+            "reset_value": "1"
+          }
+        },
+        {
+          "id": "halted",
+          "kind": "register",
+          "params": {
+            "width": 1,
+            "initial": "0",
+            "reset_value": "0"
+          }
+        },
+        {
+          "id": "retired",
+          "kind": "register",
+          "params": {
+            "width": 1,
+            "initial": "0",
+            "reset_value": "0"
+          }
+        },
+        {
+          "id": "program",
+          "kind": "rom",
+          "params": {
+            "width": 16,
+            "addr_width": 8,
+            "depth": 256,
+            "initial": [
+              "0000000100000101",
+              "0000001100000000",
+              "0000000100000011",
+              "0000010000000000",
+              "1111111100000000"
+            ]
+          }
+        },
+        {
+          "id": "opcode",
+          "kind": "split",
+          "params": {
+            "width": 16,
+            "hi": 15,
+            "lo": 8
+          }
+        },
+        {
+          "id": "operand",
+          "kind": "split",
+          "params": {
+            "width": 16,
+            "hi": 7,
+            "lo": 0
+          }
+        },
+        {
+          "id": "control",
+          "kind": "rom",
+          "params": {
+            "width": 12,
+            "addr_width": 8,
+            "depth": 256,
+            "initial": [
+              "100000000000",
+              "110010000000",
+              "110001000000",
+              "101000000000",
+              "110000000000",
+              "110000001000",
+              "110000010000",
+              "110000011000",
+              "110000100000",
+              "100000000100",
+              "100000000010",
+              "100000000001",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "000000000000",
+              "100100000000"
+            ]
+          }
+        },
+        {
+          "id": "valid",
+          "kind": "split",
+          "params": {
+            "width": 12,
+            "hi": 11,
+            "lo": 11
+          }
+        },
+        {
+          "id": "load",
+          "kind": "split",
+          "params": {
+            "width": 12,
+            "hi": 10,
+            "lo": 10
+          }
+        },
+        {
+          "id": "write",
+          "kind": "split",
+          "params": {
+            "width": 12,
+            "hi": 9,
+            "lo": 9
+          }
+        },
+        {
+          "id": "haltctl",
+          "kind": "split",
+          "params": {
+            "width": 12,
+            "hi": 8,
+            "lo": 8
+          }
+        },
+        {
+          "id": "imm",
+          "kind": "split",
+          "params": {
+            "width": 12,
+            "hi": 7,
+            "lo": 7
+          }
+        },
+        {
+          "id": "mem",
+          "kind": "split",
+          "params": {
+            "width": 12,
+            "hi": 6,
+            "lo": 6
+          }
+        },
+        {
+          "id": "aluop",
+          "kind": "split",
+          "params": {
+            "width": 12,
+            "hi": 5,
+            "lo": 3
+          }
+        },
+        {
+          "id": "jump",
+          "kind": "split",
+          "params": {
+            "width": 12,
+            "hi": 2,
+            "lo": 2
+          }
+        },
+        {
+          "id": "jz",
+          "kind": "split",
+          "params": {
+            "width": 12,
+            "hi": 1,
+            "lo": 1
+          }
+        },
+        {
+          "id": "jnz",
+          "kind": "split",
+          "params": {
+            "width": 12,
+            "hi": 0,
+            "lo": 0
+          }
+        },
+        {
+          "id": "running",
+          "kind": "not",
+          "params": {
+            "width": 1
+          }
+        },
+        {
+          "id": "notreset",
+          "kind": "not",
+          "params": {
+            "width": 1
+          }
+        },
+        {
+          "id": "active",
+          "kind": "and",
+          "params": {
+            "width": 1,
+            "inputs": 3
+          }
+        },
+        {
+          "id": "aenable",
+          "kind": "and",
+          "params": {
+            "width": 1
+          }
+        },
+        {
+          "id": "we",
+          "kind": "and",
+          "params": {
+            "width": 1
+          }
+        },
+        {
+          "id": "data",
+          "kind": "ram",
+          "params": {
+            "width": 8,
+            "addr_width": 8,
+            "depth": 256,
+            "fill": "00000000"
+          }
+        },
+        {
+          "id": "alu",
+          "kind": "alu",
+          "params": {
+            "width": 8
+          }
+        },
+        {
+          "id": "memalu",
+          "kind": "mux",
+          "params": {
+            "width": 8
+          }
+        },
+        {
+          "id": "candidate",
+          "kind": "mux",
+          "params": {
+            "width": 8
+          }
+        },
+        {
+          "id": "anext",
+          "kind": "mux",
+          "params": {
+            "width": 8
+          }
+        },
+        {
+          "id": "zreduce",
+          "kind": "zero_detect",
+          "params": {
+            "width": 8
+          }
+        },
+        {
+          "id": "znext",
+          "kind": "mux",
+          "params": {
+            "width": 1
+          }
+        },
+        {
+          "id": "nz",
+          "kind": "not",
+          "params": {
+            "width": 1
+          }
+        },
+        {
+          "id": "takez",
+          "kind": "and",
+          "params": {
+            "width": 1
+          }
+        },
+        {
+          "id": "takenz",
+          "kind": "and",
+          "params": {
+            "width": 1
+          }
+        },
+        {
+          "id": "taken",
+          "kind": "or",
+          "params": {
+            "width": 1,
+            "inputs": 3
+          }
+        },
+        {
+          "id": "inc",
+          "kind": "increment",
+          "params": {
+            "width": 8
+          }
+        },
+        {
+          "id": "pcbranch",
+          "kind": "mux",
+          "params": {
+            "width": 8
+          }
+        },
+        {
+          "id": "nothalt",
+          "kind": "not",
+          "params": {
+            "width": 1
+          }
+        },
+        {
+          "id": "pen",
+          "kind": "and",
+          "params": {
+            "width": 1
+          }
+        },
+        {
+          "id": "pcnext",
+          "kind": "mux",
+          "params": {
+            "width": 8
+          }
+        },
+        {
+          "id": "hset",
+          "kind": "and",
+          "params": {
+            "width": 1
+          }
+        },
+        {
+          "id": "hnext",
+          "kind": "or",
+          "params": {
+            "width": 1
+          }
+        }
+      ],
+      "nets": [
+        {
+          "id": "clk",
+          "width": 1,
+          "endpoints": [
+            [
+              "@",
+              "clk"
+            ],
+            [
+              "pc",
+              "clk"
+            ],
+            [
+              "acc",
+              "clk"
+            ],
+            [
+              "zflag",
+              "clk"
+            ],
+            [
+              "halted",
+              "clk"
+            ],
+            [
+              "retired",
+              "clk"
+            ],
+            [
+              "data",
+              "clk"
+            ]
+          ]
+        },
+        {
+          "id": "reset",
+          "width": 1,
+          "endpoints": [
+            [
+              "@",
+              "reset"
+            ],
+            [
+              "pc",
+              "reset"
+            ],
+            [
+              "acc",
+              "reset"
+            ],
+            [
+              "zflag",
+              "reset"
+            ],
+            [
+              "halted",
+              "reset"
+            ],
+            [
+              "retired",
+              "reset"
+            ],
+            [
+              "notreset",
+              "a"
+            ]
+          ]
+        },
+        {
+          "id": "one_n",
+          "width": 1,
+          "endpoints": [
+            [
+              "one",
+              "out"
+            ],
+            [
+              "pc",
+              "en"
+            ],
+            [
+              "acc",
+              "en"
+            ],
+            [
+              "zflag",
+              "en"
+            ],
+            [
+              "halted",
+              "en"
+            ],
+            [
+              "retired",
+              "en"
+            ]
+          ]
+        },
+        {
+          "id": "zero_n",
+          "width": 1,
+          "endpoints": [
+            [
+              "zero",
+              "out"
+            ]
+          ]
+        },
+        {
+          "id": "zero8_n",
+          "width": 8,
+          "endpoints": [
+            [
+              "zero8",
+              "out"
+            ]
+          ]
+        },
+        {
+          "id": "pc",
+          "width": 8,
+          "endpoints": [
+            [
+              "pc",
+              "out"
+            ],
+            [
+              "program",
+              "addr"
+            ],
+            [
+              "inc",
+              "a"
+            ],
+            [
+              "pcnext",
+              "a"
+            ],
+            [
+              "@",
+              "pc"
+            ]
+          ]
+        },
+        {
+          "id": "acc",
+          "width": 8,
+          "endpoints": [
+            [
+              "acc",
+              "out"
+            ],
+            [
+              "data",
+              "d"
+            ],
+            [
+              "alu",
+              "a"
+            ],
+            [
+              "anext",
+              "a"
+            ],
+            [
+              "@",
+              "acc"
+            ]
+          ]
+        },
+        {
+          "id": "zflag",
+          "width": 1,
+          "endpoints": [
+            [
+              "zflag",
+              "out"
+            ],
+            [
+              "znext",
+              "a"
+            ],
+            [
+              "nz",
+              "a"
+            ],
+            [
+              "takez",
+              "b"
+            ],
+            [
+              "@",
+              "z"
+            ]
+          ]
+        },
+        {
+          "id": "halted",
+          "width": 1,
+          "endpoints": [
+            [
+              "halted",
+              "out"
+            ],
+            [
+              "running",
+              "a"
+            ],
+            [
+              "hnext",
+              "a"
+            ],
+            [
+              "@",
+              "halted"
+            ]
+          ]
+        },
+        {
+          "id": "retired",
+          "width": 1,
+          "endpoints": [
+            [
+              "retired",
+              "out"
+            ],
+            [
+              "@",
+              "retired"
+            ]
+          ]
+        },
+        {
+          "id": "instruction",
+          "width": 16,
+          "endpoints": [
+            [
+              "program",
+              "out"
+            ],
+            [
+              "opcode",
+              "a"
+            ],
+            [
+              "operand",
+              "a"
+            ]
+          ]
+        },
+        {
+          "id": "opcode_n",
+          "width": 8,
+          "endpoints": [
+            [
+              "opcode",
+              "out"
+            ],
+            [
+              "control",
+              "addr"
+            ],
+            [
+              "@",
+              "opcode"
+            ]
+          ]
+        },
+        {
+          "id": "operand_n",
+          "width": 8,
+          "endpoints": [
+            [
+              "operand",
+              "out"
+            ],
+            [
+              "data",
+              "addr"
+            ],
+            [
+              "candidate",
+              "b"
+            ],
+            [
+              "pcbranch",
+              "b"
+            ],
+            [
+              "@",
+              "operand"
+            ]
+          ]
+        },
+        {
+          "id": "control_word",
+          "width": 12,
+          "endpoints": [
+            [
+              "control",
+              "out"
+            ],
+            [
+              "valid",
+              "a"
+            ],
+            [
+              "load",
+              "a"
+            ],
+            [
+              "write",
+              "a"
+            ],
+            [
+              "haltctl",
+              "a"
+            ],
+            [
+              "imm",
+              "a"
+            ],
+            [
+              "mem",
+              "a"
+            ],
+            [
+              "aluop",
+              "a"
+            ],
+            [
+              "jump",
+              "a"
+            ],
+            [
+              "jz",
+              "a"
+            ],
+            [
+              "jnz",
+              "a"
+            ]
+          ]
+        },
+        {
+          "id": "valid_n",
+          "width": 1,
+          "endpoints": [
+            [
+              "valid",
+              "out"
+            ],
+            [
+              "active",
+              "a"
+            ],
+            [
+              "@",
+              "valid"
+            ]
+          ]
+        },
+        {
+          "id": "load_n",
+          "width": 1,
+          "endpoints": [
+            [
+              "load",
+              "out"
+            ],
+            [
+              "aenable",
+              "b"
+            ]
+          ]
+        },
+        {
+          "id": "write_n",
+          "width": 1,
+          "endpoints": [
+            [
+              "write",
+              "out"
+            ],
+            [
+              "we",
+              "b"
+            ]
+          ]
+        },
+        {
+          "id": "haltctl_n",
+          "width": 1,
+          "endpoints": [
+            [
+              "haltctl",
+              "out"
+            ],
+            [
+              "nothalt",
+              "a"
+            ],
+            [
+              "hset",
+              "b"
+            ]
+          ]
+        },
+        {
+          "id": "imm_n",
+          "width": 1,
+          "endpoints": [
+            [
+              "imm",
+              "out"
+            ],
+            [
+              "candidate",
+              "sel"
+            ]
+          ]
+        },
+        {
+          "id": "mem_n",
+          "width": 1,
+          "endpoints": [
+            [
+              "mem",
+              "out"
+            ],
+            [
+              "memalu",
+              "sel"
+            ]
+          ]
+        },
+        {
+          "id": "aluop_n",
+          "width": 3,
+          "endpoints": [
+            [
+              "aluop",
+              "out"
+            ],
+            [
+              "alu",
+              "op"
+            ]
+          ]
+        },
+        {
+          "id": "jump_n",
+          "width": 1,
+          "endpoints": [
+            [
+              "jump",
+              "out"
+            ],
+            [
+              "taken",
+              "a"
+            ]
+          ]
+        },
+        {
+          "id": "jz_n",
+          "width": 1,
+          "endpoints": [
+            [
+              "jz",
+              "out"
+            ],
+            [
+              "takez",
+              "a"
+            ]
+          ]
+        },
+        {
+          "id": "jnz_n",
+          "width": 1,
+          "endpoints": [
+            [
+              "jnz",
+              "out"
+            ],
+            [
+              "takenz",
+              "a"
+            ]
+          ]
+        },
+        {
+          "id": "running_n",
+          "width": 1,
+          "endpoints": [
+            [
+              "running",
+              "out"
+            ],
+            [
+              "active",
+              "b"
+            ]
+          ]
+        },
+        {
+          "id": "notreset_n",
+          "width": 1,
+          "endpoints": [
+            [
+              "notreset",
+              "out"
+            ],
+            [
+              "active",
+              "c"
+            ]
+          ]
+        },
+        {
+          "id": "active_n",
+          "width": 1,
+          "endpoints": [
+            [
+              "active",
+              "out"
+            ],
+            [
+              "aenable",
+              "a"
+            ],
+            [
+              "we",
+              "a"
+            ],
+            [
+              "pen",
+              "a"
+            ],
+            [
+              "hset",
+              "a"
+            ],
+            [
+              "retired",
+              "d"
+            ],
+            [
+              "@",
+              "active"
+            ]
+          ]
+        },
+        {
+          "id": "aenable_n",
+          "width": 1,
+          "endpoints": [
+            [
+              "aenable",
+              "out"
+            ],
+            [
+              "anext",
+              "sel"
+            ],
+            [
+              "znext",
+              "sel"
+            ]
+          ]
+        },
+        {
+          "id": "we_n",
+          "width": 1,
+          "endpoints": [
+            [
+              "we",
+              "out"
+            ],
+            [
+              "data",
+              "we"
+            ],
+            [
+              "@",
+              "write"
+            ]
+          ]
+        },
+        {
+          "id": "ram_out",
+          "width": 8,
+          "endpoints": [
+            [
+              "data",
+              "out"
+            ],
+            [
+              "alu",
+              "b"
+            ],
+            [
+              "memalu",
+              "b"
+            ]
+          ]
+        },
+        {
+          "id": "alu_out",
+          "width": 8,
+          "endpoints": [
+            [
+              "alu",
+              "out"
+            ],
+            [
+              "memalu",
+              "a"
+            ]
+          ]
+        },
+        {
+          "id": "alu_carry",
+          "width": 1,
+          "endpoints": [
+            [
+              "alu",
+              "carry"
+            ]
+          ]
+        },
+        {
+          "id": "alu_overflow",
+          "width": 1,
+          "endpoints": [
+            [
+              "alu",
+              "overflow"
+            ]
+          ]
+        },
+        {
+          "id": "alu_zero",
+          "width": 1,
+          "endpoints": [
+            [
+              "alu",
+              "zero"
+            ]
+          ]
+        },
+        {
+          "id": "alu_sign",
+          "width": 1,
+          "endpoints": [
+            [
+              "alu",
+              "sign"
+            ]
+          ]
+        },
+        {
+          "id": "memalu_n",
+          "width": 8,
+          "endpoints": [
+            [
+              "memalu",
+              "out"
+            ],
+            [
+              "candidate",
+              "a"
+            ]
+          ]
+        },
+        {
+          "id": "candidate_n",
+          "width": 8,
+          "endpoints": [
+            [
+              "candidate",
+              "out"
+            ],
+            [
+              "anext",
+              "b"
+            ],
+            [
+              "zreduce",
+              "a"
+            ]
+          ]
+        },
+        {
+          "id": "anext_n",
+          "width": 8,
+          "endpoints": [
+            [
+              "anext",
+              "out"
+            ],
+            [
+              "acc",
+              "d"
+            ]
+          ]
+        },
+        {
+          "id": "newz",
+          "width": 1,
+          "endpoints": [
+            [
+              "zreduce",
+              "out"
+            ],
+            [
+              "znext",
+              "b"
+            ]
+          ]
+        },
+        {
+          "id": "znext_n",
+          "width": 1,
+          "endpoints": [
+            [
+              "znext",
+              "out"
+            ],
+            [
+              "zflag",
+              "d"
+            ]
+          ]
+        },
+        {
+          "id": "nz_n",
+          "width": 1,
+          "endpoints": [
+            [
+              "nz",
+              "out"
+            ],
+            [
+              "takenz",
+              "b"
+            ]
+          ]
+        },
+        {
+          "id": "takez_n",
+          "width": 1,
+          "endpoints": [
+            [
+              "takez",
+              "out"
+            ],
+            [
+              "taken",
+              "b"
+            ]
+          ]
+        },
+        {
+          "id": "takenz_n",
+          "width": 1,
+          "endpoints": [
+            [
+              "takenz",
+              "out"
+            ],
+            [
+              "taken",
+              "c"
+            ]
+          ]
+        },
+        {
+          "id": "taken_n",
+          "width": 1,
+          "endpoints": [
+            [
+              "taken",
+              "out"
+            ],
+            [
+              "pcbranch",
+              "sel"
+            ]
+          ]
+        },
+        {
+          "id": "inc_n",
+          "width": 8,
+          "endpoints": [
+            [
+              "inc",
+              "out"
+            ],
+            [
+              "pcbranch",
+              "a"
+            ]
+          ]
+        },
+        {
+          "id": "pcbranch_n",
+          "width": 8,
+          "endpoints": [
+            [
+              "pcbranch",
+              "out"
+            ],
+            [
+              "pcnext",
+              "b"
+            ]
+          ]
+        },
+        {
+          "id": "nothalt_n",
+          "width": 1,
+          "endpoints": [
+            [
+              "nothalt",
+              "out"
+            ],
+            [
+              "pen",
+              "b"
+            ]
+          ]
+        },
+        {
+          "id": "pen_n",
+          "width": 1,
+          "endpoints": [
+            [
+              "pen",
+              "out"
+            ],
+            [
+              "pcnext",
+              "sel"
+            ]
+          ]
+        },
+        {
+          "id": "pcnext_n",
+          "width": 8,
+          "endpoints": [
+            [
+              "pcnext",
+              "out"
+            ],
+            [
+              "pc",
+              "d"
+            ]
+          ]
+        },
+        {
+          "id": "hset_n",
+          "width": 1,
+          "endpoints": [
+            [
+              "hset",
+              "out"
+            ],
+            [
+              "hnext",
+              "b"
+            ]
+          ]
+        },
+        {
+          "id": "hnext_n",
+          "width": 1,
+          "endpoints": [
+            [
+              "hnext",
+              "out"
+            ],
+            [
+              "halted",
+              "d"
+            ]
+          ]
+        }
+      ]
+    }
+  ],
+  "layout": {
+    "main": {
+      "positions": {
+        "clock": [
+          40,
+          60
+        ],
+        "reset": [
+          40,
+          180
+        ],
+        "cpu": [
+          280,
+          100
+        ]
+      }
+    },
+    "core": {
+      "positions": {
+        "one": [
+          56,
+          48
+        ],
+        "zero": [
+          56,
+          276
+        ],
+        "zero8": [
+          56,
+          504
+        ],
+        "pc": [
+          420,
+          48
+        ],
+        "acc": [
+          420,
+          276
+        ],
+        "zflag": [
+          420,
+          504
+        ],
+        "halted": [
+          420,
+          732
+        ],
+        "retired": [
+          420,
+          960
+        ],
+        "program": [
+          784,
+          48
+        ],
+        "inc": [
+          784,
+          276
+        ],
+        "data": [
+          784,
+          504
+        ],
+        "alu": [
+          784,
+          732
+        ],
+        "nz": [
+          784,
+          960
+        ],
+        "opcode": [
+          1148,
+          48
+        ],
+        "operand": [
+          1148,
+          276
+        ],
+        "control": [
+          1148,
+          504
+        ],
+        "memalu": [
+          1148,
+          732
+        ],
+        "candidate": [
+          1148,
+          960
+        ],
+        "anext": [
+          1148,
+          1188
+        ],
+        "valid": [
+          1512,
+          48
+        ],
+        "load": [
+          1512,
+          276
+        ],
+        "write": [
+          1512,
+          504
+        ],
+        "haltctl": [
+          1512,
+          732
+        ],
+        "imm": [
+          1512,
+          960
+        ],
+        "zreduce": [
+          1512,
+          1188
+        ],
+        "mem": [
+          1876,
+          48
+        ],
+        "aluop": [
+          1876,
+          276
+        ],
+        "jump": [
+          1876,
+          504
+        ],
+        "jz": [
+          1876,
+          732
+        ],
+        "jnz": [
+          1876,
+          960
+        ],
+        "znext": [
+          1876,
+          1188
+        ],
+        "running": [
+          2240,
+          48
+        ],
+        "notreset": [
+          2240,
+          276
+        ],
+        "active": [
+          2240,
+          504
+        ],
+        "takez": [
+          2240,
+          732
+        ],
+        "takenz": [
+          2240,
+          960
+        ],
+        "taken": [
+          2240,
+          1188
+        ],
+        "aenable": [
+          2604,
+          48
+        ],
+        "we": [
+          2604,
+          276
+        ],
+        "nothalt": [
+          2604,
+          504
+        ],
+        "pen": [
+          2604,
+          732
+        ],
+        "pcbranch": [
+          2604,
+          960
+        ],
+        "pcnext": [
+          2604,
+          1188
+        ],
+        "hset": [
+          2968,
+          48
+        ],
+        "hnext": [
+          2968,
+          276
+        ]
+      }
+    }
+  },
+  "simulation": {
+    "tick_unit": "ns",
+    "max_events": 100000,
+    "max_delta": 256
+  },
+  "testbenches": [
+    {
+      "id": "sum",
+      "stimuli": [
+        {
+          "tick": 1,
+          "driver": "main/reset",
+          "value": "0"
+        }
+      ],
+      "expect": [
+        {
+          "tick": 45,
+          "signal": "main/acc",
+          "value": "00001000"
+        },
+        {
+          "tick": 45,
+          "signal": "main/halted",
+          "value": "1"
+        },
+        {
+          "tick": 45,
+          "signal": "main/pc",
+          "value": "00000100"
+        }
+      ],
+      "until": 55
+    }
+  ],
+  "metadata": {
+    "execution_contract": "cpu8-v1"
+  }
+}

@@ -1,0 +1,218 @@
+{
+  "schema_version": 1,
+  "project_id": "ram-lab",
+  "name": "RAM write, read and unknown address",
+  "top_module": "main",
+  "modules": [
+    {
+      "id": "main",
+      "ports": [],
+      "instances": [
+        {
+          "id": "addr",
+          "kind": "switch",
+          "params": {
+            "width": 2,
+            "initial": "00"
+          }
+        },
+        {
+          "id": "data",
+          "kind": "switch",
+          "params": {
+            "width": 4,
+            "initial": "1011"
+          }
+        },
+        {
+          "id": "we",
+          "kind": "switch",
+          "params": {
+            "initial": "1"
+          }
+        },
+        {
+          "id": "clk",
+          "kind": "switch",
+          "params": {
+            "initial": "0"
+          }
+        },
+        {
+          "id": "memory",
+          "kind": "ram",
+          "params": {
+            "width": 4,
+            "addr_width": 2,
+            "depth": 4,
+            "initial": [
+              "0000",
+              "0011",
+              "0101",
+              "1001"
+            ]
+          }
+        },
+        {
+          "id": "out",
+          "kind": "probe",
+          "params": {
+            "width": 4
+          }
+        }
+      ],
+      "nets": [
+        {
+          "id": "address",
+          "width": 2,
+          "endpoints": [
+            [
+              "addr",
+              "out"
+            ],
+            [
+              "memory",
+              "addr"
+            ]
+          ]
+        },
+        {
+          "id": "data_bus",
+          "width": 4,
+          "endpoints": [
+            [
+              "data",
+              "out"
+            ],
+            [
+              "memory",
+              "d"
+            ]
+          ]
+        },
+        {
+          "id": "enable",
+          "width": 1,
+          "endpoints": [
+            [
+              "we",
+              "out"
+            ],
+            [
+              "memory",
+              "we"
+            ]
+          ]
+        },
+        {
+          "id": "clock",
+          "width": 1,
+          "endpoints": [
+            [
+              "clk",
+              "out"
+            ],
+            [
+              "memory",
+              "clk"
+            ]
+          ]
+        },
+        {
+          "id": "read",
+          "width": 4,
+          "endpoints": [
+            [
+              "memory",
+              "out"
+            ],
+            [
+              "out",
+              "in"
+            ]
+          ]
+        }
+      ]
+    }
+  ],
+  "layout": {
+    "main": {
+      "positions": {
+        "addr": [
+          0,
+          0
+        ],
+        "data": [
+          0,
+          130
+        ],
+        "we": [
+          0,
+          260
+        ],
+        "clk": [
+          0,
+          390
+        ],
+        "memory": [
+          320,
+          160
+        ],
+        "out": [
+          650,
+          160
+        ]
+      }
+    }
+  },
+  "simulation": {
+    "tick_unit": "ns",
+    "max_events": 100000,
+    "max_delta": 256
+  },
+  "testbenches": [
+    {
+      "id": "lesson",
+      "stimuli": [
+        {
+          "tick": 1,
+          "driver": "main/clk",
+          "value": "1"
+        },
+        {
+          "tick": 2,
+          "driver": "main/addr",
+          "value": "01"
+        },
+        {
+          "tick": 3,
+          "driver": "main/addr",
+          "value": "X0"
+        }
+      ],
+      "expect": [
+        {
+          "tick": 0,
+          "signal": "main/read",
+          "value": "0000"
+        },
+        {
+          "tick": 1,
+          "signal": "main/read",
+          "value": "1011"
+        },
+        {
+          "tick": 2,
+          "signal": "main/read",
+          "value": "0011"
+        },
+        {
+          "tick": 3,
+          "signal": "main/read",
+          "value": "XXXX"
+        }
+      ],
+      "until": 3
+    }
+  ]
+}

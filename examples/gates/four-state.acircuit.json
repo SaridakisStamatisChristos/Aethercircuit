@@ -1,0 +1,215 @@
+{
+  "schema_version": 1,
+  "project_id": "four-state",
+  "name": "Four-state bus resolution",
+  "top_module": "main",
+  "modules": [
+    {
+      "id": "main",
+      "ports": [],
+      "instances": [
+        {
+          "id": "a",
+          "kind": "switch",
+          "params": {
+            "initial": "0"
+          }
+        },
+        {
+          "id": "b",
+          "kind": "switch",
+          "params": {
+            "initial": "1"
+          }
+        },
+        {
+          "id": "enableA",
+          "kind": "switch",
+          "params": {
+            "initial": "0"
+          }
+        },
+        {
+          "id": "enableB",
+          "kind": "switch",
+          "params": {
+            "initial": "0"
+          }
+        },
+        {
+          "id": "triA",
+          "kind": "tri",
+          "params": {}
+        },
+        {
+          "id": "triB",
+          "kind": "tri",
+          "params": {}
+        },
+        {
+          "id": "probe",
+          "kind": "probe",
+          "params": {}
+        }
+      ],
+      "nets": [
+        {
+          "id": "a",
+          "width": 1,
+          "endpoints": [
+            [
+              "a",
+              "out"
+            ],
+            [
+              "triA",
+              "a"
+            ]
+          ]
+        },
+        {
+          "id": "b",
+          "width": 1,
+          "endpoints": [
+            [
+              "b",
+              "out"
+            ],
+            [
+              "triB",
+              "a"
+            ]
+          ]
+        },
+        {
+          "id": "ea",
+          "width": 1,
+          "endpoints": [
+            [
+              "enableA",
+              "out"
+            ],
+            [
+              "triA",
+              "sel"
+            ]
+          ]
+        },
+        {
+          "id": "eb",
+          "width": 1,
+          "endpoints": [
+            [
+              "enableB",
+              "out"
+            ],
+            [
+              "triB",
+              "sel"
+            ]
+          ]
+        },
+        {
+          "id": "bus",
+          "width": 1,
+          "endpoints": [
+            [
+              "triA",
+              "out"
+            ],
+            [
+              "triB",
+              "out"
+            ],
+            [
+              "probe",
+              "in"
+            ]
+          ]
+        }
+      ]
+    }
+  ],
+  "layout": {
+    "main": {
+      "positions": {
+        "a": [
+          10,
+          20
+        ],
+        "enableA": [
+          10,
+          150
+        ],
+        "b": [
+          10,
+          300
+        ],
+        "enableB": [
+          10,
+          430
+        ],
+        "triA": [
+          270,
+          90
+        ],
+        "triB": [
+          270,
+          370
+        ],
+        "probe": [
+          570,
+          220
+        ]
+      }
+    }
+  },
+  "simulation": {
+    "tick_unit": "ns"
+  },
+  "testbenches": [
+    {
+      "id": "states",
+      "stimuli": [
+        {
+          "tick": 1,
+          "driver": "main/enableA",
+          "value": "1"
+        },
+        {
+          "tick": 2,
+          "driver": "main/enableB",
+          "value": "1"
+        },
+        {
+          "tick": 3,
+          "driver": "main/enableA",
+          "value": "0"
+        }
+      ],
+      "expect": [
+        {
+          "tick": 0,
+          "signal": "main/bus",
+          "value": "Z"
+        },
+        {
+          "tick": 1,
+          "signal": "main/bus",
+          "value": "0"
+        },
+        {
+          "tick": 2,
+          "signal": "main/bus",
+          "value": "X"
+        },
+        {
+          "tick": 3,
+          "signal": "main/bus",
+          "value": "1"
+        }
+      ],
+      "until": 3
+    }
+  ]
+}

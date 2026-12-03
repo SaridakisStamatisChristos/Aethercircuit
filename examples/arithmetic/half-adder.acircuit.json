@@ -1,0 +1,163 @@
+{
+  "schema_version": 1,
+  "project_id": "half-adder-demo",
+  "name": "Half adder",
+  "top_module": "main",
+  "modules": [
+    {
+      "id": "main",
+      "ports": [],
+      "instances": [
+        {
+          "id": "a",
+          "kind": "switch",
+          "params": {
+            "width": 1,
+            "initial": "0"
+          }
+        },
+        {
+          "id": "b",
+          "kind": "switch",
+          "params": {
+            "width": 1,
+            "initial": "0"
+          }
+        },
+        {
+          "id": "sum",
+          "kind": "xor",
+          "params": {
+            "width": 1,
+            "inputs": 2,
+            "delay": 0
+          }
+        },
+        {
+          "id": "carry",
+          "kind": "and",
+          "params": {
+            "width": 1,
+            "inputs": 2,
+            "delay": 0
+          }
+        }
+      ],
+      "nets": [
+        {
+          "id": "a_wire",
+          "width": 1,
+          "endpoints": [
+            [
+              "a",
+              "out"
+            ],
+            [
+              "sum",
+              "a"
+            ],
+            [
+              "carry",
+              "a"
+            ]
+          ]
+        },
+        {
+          "id": "b_wire",
+          "width": 1,
+          "endpoints": [
+            [
+              "b",
+              "out"
+            ],
+            [
+              "sum",
+              "b"
+            ],
+            [
+              "carry",
+              "b"
+            ]
+          ]
+        },
+        {
+          "id": "sum_wire",
+          "width": 1,
+          "endpoints": [
+            [
+              "sum",
+              "out"
+            ]
+          ]
+        },
+        {
+          "id": "carry_wire",
+          "width": 1,
+          "endpoints": [
+            [
+              "carry",
+              "out"
+            ]
+          ]
+        }
+      ]
+    }
+  ],
+  "layout": {
+    "main": {
+      "positions": {
+        "a": [
+          0,
+          0
+        ],
+        "b": [
+          0,
+          100
+        ],
+        "sum": [
+          240,
+          0
+        ],
+        "carry": [
+          240,
+          100
+        ]
+      }
+    }
+  },
+  "simulation": {
+    "tick_unit": "ns",
+    "max_events": 100000,
+    "max_delta": 256
+  },
+  "testbenches": [
+    {
+      "id": "truth",
+      "stimuli": [
+        {
+          "tick": 1,
+          "driver": "main/a",
+          "value": "1"
+        },
+        {
+          "tick": 1,
+          "driver": "main/b",
+          "value": "1"
+        }
+      ],
+      "expect": [
+        {
+          "tick": 1,
+          "signal": "main/carry_wire",
+          "value": "1"
+        },
+        {
+          "tick": 1,
+          "signal": "main/sum_wire",
+          "value": "0"
+        }
+      ],
+      "until": 1
+    }
+  ]
+}

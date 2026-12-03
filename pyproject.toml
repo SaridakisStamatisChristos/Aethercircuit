@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools==80.9.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "aethercircuit"
+version = "0.1.0"
+description = "Deterministic four-state digital electronics laboratory"
+requires-python = ">=3.11"
+dependencies = ["Pillow==11.3.0"]
+
+[project.scripts]
+aethercircuit = "aethercircuit.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+aethercircuit = ["web/*"]
+
+[tool.setuptools.data-files]
+"share/aethercircuit/examples/gates" = ["examples/gates/*.acircuit.json"]
+"share/aethercircuit/examples/arithmetic" = ["examples/arithmetic/*.acircuit.json"]
+"share/aethercircuit/examples/sequential" = ["examples/sequential/*.acircuit.json"]
+"share/aethercircuit/examples/cpu8" = ["examples/cpu8/*.acircuit.json"]

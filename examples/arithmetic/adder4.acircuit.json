@@ -1,0 +1,203 @@
+{
+  "schema_version": 1,
+  "project_id": "adder4",
+  "name": "Four-bit addition and carry",
+  "top_module": "main",
+  "modules": [
+    {
+      "id": "main",
+      "ports": [],
+      "instances": [
+        {
+          "id": "a",
+          "kind": "switch",
+          "params": {
+            "width": 4,
+            "initial": "1111"
+          }
+        },
+        {
+          "id": "b",
+          "kind": "switch",
+          "params": {
+            "width": 4,
+            "initial": "0001"
+          }
+        },
+        {
+          "id": "cin",
+          "kind": "constant",
+          "params": {
+            "initial": "0"
+          }
+        },
+        {
+          "id": "adder",
+          "kind": "add",
+          "params": {
+            "width": 4
+          }
+        },
+        {
+          "id": "result",
+          "kind": "probe",
+          "params": {
+            "width": 4
+          }
+        },
+        {
+          "id": "carry",
+          "kind": "led",
+          "params": {}
+        }
+      ],
+      "nets": [
+        {
+          "id": "a_bus",
+          "width": 4,
+          "endpoints": [
+            [
+              "a",
+              "out"
+            ],
+            [
+              "adder",
+              "a"
+            ]
+          ]
+        },
+        {
+          "id": "b_bus",
+          "width": 4,
+          "endpoints": [
+            [
+              "b",
+              "out"
+            ],
+            [
+              "adder",
+              "b"
+            ]
+          ]
+        },
+        {
+          "id": "cin_wire",
+          "width": 1,
+          "endpoints": [
+            [
+              "cin",
+              "out"
+            ],
+            [
+              "adder",
+              "cin"
+            ]
+          ]
+        },
+        {
+          "id": "sum",
+          "width": 4,
+          "endpoints": [
+            [
+              "adder",
+              "out"
+            ],
+            [
+              "result",
+              "in"
+            ]
+          ]
+        },
+        {
+          "id": "carry_bit",
+          "width": 1,
+          "endpoints": [
+            [
+              "adder",
+              "carry"
+            ],
+            [
+              "carry",
+              "in"
+            ]
+          ]
+        }
+      ]
+    }
+  ],
+  "layout": {
+    "main": {
+      "positions": {
+        "a": [
+          0,
+          0
+        ],
+        "b": [
+          0,
+          130
+        ],
+        "cin": [
+          0,
+          260
+        ],
+        "adder": [
+          300,
+          100
+        ],
+        "result": [
+          600,
+          80
+        ],
+        "carry": [
+          600,
+          240
+        ]
+      }
+    }
+  },
+  "simulation": {
+    "tick_unit": "ns",
+    "max_events": 100000,
+    "max_delta": 256
+  },
+  "testbenches": [
+    {
+      "id": "lesson",
+      "stimuli": [
+        {
+          "tick": 1,
+          "driver": "main/a",
+          "value": "0111"
+        },
+        {
+          "tick": 1,
+          "driver": "main/b",
+          "value": "0010"
+        }
+      ],
+      "expect": [
+        {
+          "tick": 0,
+          "signal": "main/sum",
+          "value": "0000"
+        },
+        {
+          "tick": 0,
+          "signal": "main/carry_bit",
+          "value": "1"
+        },
+        {
+          "tick": 1,
+          "signal": "main/sum",
+          "value": "1001"
+        },
+        {
+          "tick": 1,
+          "signal": "main/carry_bit",
+          "value": "0"
+        }
+      ],
+      "until": 1
+    }
+  ]
+}

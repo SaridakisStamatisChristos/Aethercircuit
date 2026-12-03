@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720" font-family="sans-serif">
+<rect width="100%" height="100%" fill="#101820"/>
+<path d="M542 258.5L650 258.5 M650 258.5L650 458.5 M650 258.5L694 258.5 M650 458.5L694 458.5" fill="none" stroke="#39D6BA" stroke-width="4"/>
+<circle cx="650" cy="258.5" r="6" fill="#39D6BA"/>
+<text x="550" y="246.5" fill="#39D6BA" font-size="20">a_wire 1</text>
+<path d="M542 458.5L628 458.5 M628 306.5L628 458.5 M628 306.5L694 306.5 M628 458.5L650 458.5 M650 458.5L650 506.5 M650 506.5L694 506.5" fill="none" stroke="#39D6BA" stroke-width="4"/>
+<circle cx="628" cy="458.5" r="6" fill="#39D6BA"/>
+<path d="M1022 458.5L1066 458.5" fill="none" stroke="#39D6BA" stroke-width="4"/>
+<path d="M1022 258.5L1066 258.5" fill="none" stroke="#6995CC" stroke-width="4"/>
+<rect x="214" y="174.5" width="328" height="176" rx="5" fill="#1B2A38" stroke="#E6F0F6" stroke-width="2.8"/>
+<text x="232" y="220.5" fill="#E6F0F6" font-size="30">a</text>
+<text x="232" y="246.5" fill="#39D6BA" font-size="22">SWITCH</text>
+<path d="M334 293.92L353.36 293.92 M353.36 293.92L400 265.76 M402.64 293.92L422 293.92" fill="none" stroke="#39D6BA" stroke-width="3"/>
+<circle cx="353.36" cy="293.92" r="6" fill="none" stroke="#39D6BA" stroke-width="1.5"/>
+<circle cx="402.64" cy="293.92" r="6" fill="none" stroke="#39D6BA" stroke-width="1.5"/>
+<circle cx="542" cy="258.5" r="6" fill="#E6F0F6"/>
+<text x="490" y="262.5" fill="#E6F0F6" font-size="20">out</text>
+<rect x="214" y="374.5" width="328" height="176" rx="5" fill="#1B2A38" stroke="#E6F0F6" stroke-width="2.8"/>
+<text x="232" y="420.5" fill="#E6F0F6" font-size="30">b</text>
+<text x="232" y="446.5" fill="#39D6BA" font-size="22">SWITCH</text>
+<path d="M334 493.92L353.36 493.92 M353.36 493.92L400 465.76 M402.64 493.92L422 493.92" fill="none" stroke="#39D6BA" stroke-width="3"/>
+<circle cx="353.36" cy="493.92" r="6" fill="none" stroke="#39D6BA" stroke-width="1.5"/>
+<circle cx="402.64" cy="493.92" r="6" fill="none" stroke="#39D6BA" stroke-width="1.5"/>
+<circle cx="542" cy="458.5" r="6" fill="#E6F0F6"/>
+<text x="490" y="462.5" fill="#E6F0F6" font-size="20">out</text>
+<rect x="694" y="374.5" width="328" height="180" rx="5" fill="#1B2A38" stroke="#E6F0F6" stroke-width="2.8"/>
+<text x="712" y="420.5" fill="#E6F0F6" font-size="30">carry</text>
+<text x="712" y="446.5" fill="#39D6BA" font-size="22">AND</text>
+<path d="M814 454.5L856.24 454.5 M856.24 454.5L877.36 458.54 M877.36 458.54L893.2 467.74 M893.2 467.74L902 483.3 M902 483.3L893.2 498.86 M893.2 498.86L877.36 508.06 M877.36 508.06L856.24 512.1 M856.24 512.1L814 512.1 M814 512.1L814 454.5" fill="none" stroke="#39D6BA" stroke-width="3"/>
+<circle cx="694" cy="458.5" r="6" fill="#E6F0F6"/>
+<text x="710" y="462.5" fill="#E6F0F6" font-size="20">a</text>
+<circle cx="694" cy="506.5" r="6" fill="#E6F0F6"/>
+<text x="710" y="510.5" fill="#E6F0F6" font-size="20">b</text>
+<circle cx="1022" cy="458.5" r="6" fill="#E6F0F6"/>
+<text x="970" y="462.5" fill="#E6F0F6" font-size="20">out</text>
+<rect x="694" y="174.5" width="328" height="180" rx="5" fill="#1B2A38" stroke="#E6F0F6" stroke-width="2.8"/>
+<text x="712" y="220.5" fill="#E6F0F6" font-size="30">sum</text>
+<text x="712" y="246.5" fill="#39D6BA" font-size="22">XOR</text>
+<path d="M814 254.5L847.44 256.8 M847.44 256.8L875.6 264.3 M875.6 264.3L902 283.3 M902 283.3L875.6 302.3 M875.6 302.3L847.44 309.8 M847.44 309.8L814 312.1 M814 312.1L835.12 297.7 M835.12 297.7L843.04 283.3 M843.04 283.3L835.12 268.9 M835.12 268.9L814 254.5 M800.8 254.5L821.92 268.9 M821.92 268.9L829.84 283.3 M829.84 283.3L821.92 297.7 M821.92 297.7L800.8 312.1" fill="none" stroke="#39D6BA" stroke-width="3"/>
+<circle cx="694" cy="258.5" r="6" fill="#E6F0F6"/>
+<text x="710" y="262.5" fill="#E6F0F6" font-size="20">a</text>
+<circle cx="694" cy="306.5" r="6" fill="#E6F0F6"/>
+<text x="710" y="310.5" fill="#E6F0F6" font-size="20">b</text>
+<circle cx="1022" cy="258.5" r="6" fill="#E6F0F6"/>
+<text x="970" y="262.5" fill="#E6F0F6" font-size="20">out</text>
+<rect x="0" y="0" width="1280" height="77" rx="5" fill="#101820" stroke="#101820" stroke-width="0"/>
+<rect x="0" y="644" width="1280" height="76" rx="5" fill="#101820" stroke="#101820" stroke-width="0"/>
+<text x="30" y="48" fill="#E6F0F6" font-size="24">Half adder</text>
+<text x="30" y="68" fill="#39D6BA" font-size="13">DIGITAL LAB / MAIN</text>
+<text x="30" y="695" fill="#39D6BA" font-size="13">1 HIGH</text>
+<text x="335" y="695" fill="#6995CC" font-size="13">0 LOW</text>
+<text x="640" y="695" fill="#FFBC62" font-size="13">X UNKNOWN</text>
+<text x="945" y="695" fill="#C7A1FF" font-size="13">Z HIGH-Z</text>
+</svg>
