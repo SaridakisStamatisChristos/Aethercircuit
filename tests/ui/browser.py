@@ -3,7 +3,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import threading
 import json
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright,expect
 from aethercircuit.studio import make_server
 
 def main():
@@ -16,6 +16,11 @@ def main():
                 browser=pw.chromium.launch(headless=True)
                 page=browser.new_page(viewport={"width":1500,"height":980})
                 errors=[];page.on("pageerror",lambda e:errors.append(str(e)))
+                external=[]
+                def route_request(route):
+                    if route.request.url.startswith(f"http://127.0.0.1:{server.server_port}/"):route.continue_()
+                    else:external.append(route.request.url);route.abort()
+                page.route("**/*",route_request)
                 page.goto(f"http://127.0.0.1:{server.server_port}")
                 page.get_by_text("Ready — local session").wait_for()
                 def place(kind,x,y):
@@ -23,7 +28,7 @@ def main():
                     page.locator(f'button[data-kind="{kind}"]').click()
                     point=page.locator("#canvas").evaluate("(svg,p)=>{const v=svg.createSVGPoint();v.x=p[0];v.y=p[1];const t=v.matrixTransform(svg.getScreenCTM());return [t.x,t.y]}",[x,y])
                     page.mouse.click(*point)
-                    page.wait_for_function("(n)=>document.querySelectorAll('g[data-node]').length===n",arg=n)
+                    expect(page.locator("g[data-node]")).to_have_count(n)
                 place("switch",100,80);place("switch",100,250);place("xor",450,80);place("and",450,250)
                 ids={k:[i["id"] for i in state.project["modules"][0]["instances"] if i["kind"]==k] for k in ("switch","xor","and")}
                 a,b=ids["switch"];xor=ids["xor"][0];and_=ids["and"][0]
@@ -31,13 +36,13 @@ def main():
                     revision=state.revision
                     page.locator(f'[data-instance="{a}"][data-pin="{ap}"]').click()
                     page.locator(f'[data-instance="{b}"][data-pin="{bp}"]').click()
-                    page.wait_for_function("(n)=>document.getElementById('revision').textContent==='rev '+n",arg=revision+1)
+                    expect(page.locator("#revision")).to_have_text("rev "+str(revision+1))
                     page.get_by_text("Edited revision "+str(revision+1),exact=True).wait_for()
                 wire(a,"out",xor,"a");wire(a,"out",and_,"a");wire(b,"out",xor,"b");wire(b,"out",and_,"b")
                 place("probe",760,80);place("probe",760,250)
                 probes=[i["id"] for i in state.project["modules"][0]["instances"] if i["kind"]=="probe"]
                 wire(xor,"out",probes[0],"in");wire(and_,"out",probes[1],"in")
-                page.wait_for_function("document.querySelectorAll('g[data-net]').length===4")
+                expect(page.locator("g[data-net]")).to_have_count(4)
                 m=state.project["modules"][0]
                 sum_net=next(n["id"] for n in m["nets"] if [xor,"out"] in n["endpoints"])
                 carry_net=next(n["id"] for n in m["nets"] if [and_,"out"] in n["endpoints"])
@@ -52,6 +57,7 @@ def main():
                 page.locator("#theme").select_option("light")
                 page.screenshot(path=str(out/"studio-light.png"))
                 assert not errors,errors
+                assert not external,external
                 browser.close()
         finally:server.shutdown();server.server_close();t.join()
 

@@ -6,3 +6,5 @@
 - Local HTTPServer and bundled JS/SVG provide no remote service. All simulation and testbench semantics reside in Python. Multiple clients share a single editor session with revision checks.
 - No repository license chosen because the initial repository was empty and owner approval was not supplied. No third-party code or art copied.
 - No analog/HDL/GPU capabilities begun; G–L remain planned.
+
+- CI pins Ubuntu 24.04 LTS because the moving ubuntu-latest label advanced to a release unsupported by the pinned Playwright toolchain. Browser tests use locator assertions rather than weakening CSP to allow eval.
