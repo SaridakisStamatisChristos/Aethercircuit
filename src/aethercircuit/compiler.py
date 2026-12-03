@@ -1,0 +1,137 @@
+"""Hierarchical elaboration with explicit net aliases, independent drivers and fanout."""
+from dataclasses import dataclass
+from types import MappingProxyType
+from collections import defaultdict
+from .components import ports,Port
+from .model import validate_project,indexed,design_hash
+
+@dataclass(frozen=True)
+class Node:
+    id:str
+    kind:str
+    params:dict
+    inputs:dict
+    outputs:dict
+
+@dataclass(frozen=True)
+class Design:
+    nodes:dict
+    widths:dict
+    aliases:dict
+    drivers:dict
+    fanout:dict
+    hash:str
+    config:dict
+    diagnostics:tuple
+    scc:tuple
+
+def strongly_connected(graph):
+    """Iterative Kosaraju: no Python recursion proportional to graph size."""
+    visited=set(); order=[]
+    for root in sorted(graph):
+        if root in visited: continue
+        visited.add(root); stack=[(root,iter(sorted(graph[root])))]
+        while stack:
+            v,it=stack[-1]
+            try: nxt=next(it)
+            except StopIteration:
+                order.append(v); stack.pop(); continue
+            if nxt not in visited:
+                visited.add(nxt); stack.append((nxt,iter(sorted(graph[nxt]))))
+    reverse={v:[] for v in graph}
+    for v,edges in graph.items():
+        for u in edges: reverse[u].append(v)
+    seen=set(); result=[]
+    for root in reversed(order):
+        if root in seen: continue
+        group=[]; stack=[root]; seen.add(root)
+        while stack:
+            v=stack.pop(); group.append(v)
+            for u in reverse[v]:
+                if u not in seen: seen.add(u); stack.append(u)
+        if len(group)>1 or root in graph[root]: result.append(tuple(sorted(group)))
+    return tuple(sorted(result))
+
+def compile_design(p):
+    validate_project(p)
+    mods=indexed(p["modules"])
+    # Check every module, even unused definitions, before expansion.
+    graph={mid:{i["params"]["module"] for i in m["instances"] if i["kind"]=="module"} for mid,m in mods.items()}
+    cycles=strongly_connected(graph)
+    if cycles: raise ValueError(f"recursive module cycle: {cycles[0]}")
+    widths={}; parent={}; raw={}; diag=[]; count=0; cells=0
+    config=dict(p["simulation"]); cap=config.get("max_nodes",100000)
+    def net(name,w):
+        if name in widths:
+            raise ValueError(f"duplicate expanded net {name}")
+        widths[name]=w; parent[name]=name; return name
+    def find(n):
+        while parent[n]!=n:
+            parent[n]=parent[parent[n]]; n=parent[n]
+        return n
+    def union(a,b):
+        if widths[a]!=widths[b]: raise ValueError(f"alias width mismatch {a} {b}")
+        a,b=find(a),find(b)
+        if a!=b: parent[max(a,b)]=min(a,b)
+    def elaborate(mid,path,depth):
+        nonlocal count,cells
+        if depth>64: raise ValueError("hierarchy depth exceeds 64")
+        m=mods[mid]; insts=indexed(m["instances"]); declared=indexed(m["ports"])
+        count+=len(insts)+len(m["nets"])+len(declared)
+        if count>cap: raise ValueError("expanded node/net cap")
+        child_ports={}
+        for iid,i in sorted(insts.items()):
+            if i["kind"]=="module":
+                child_ports[iid]={k:Port(v["direction"],v["width"]) for k,v in indexed(mods[i["params"]["module"]]["ports"]).items()}
+            else: child_ports[iid]=ports(i["kind"],i["params"])
+        mapping={}
+        for n in sorted(m["nets"],key=lambda x:x["id"]):
+            name=net(path+"/"+n["id"],n["width"])
+            for iid,pin in sorted(n["endpoints"]):
+                key=(iid,pin)
+                if key in mapping: raise ValueError(f"{path}: double-connected port {key}")
+                ps={k:Port(v["direction"],v["width"]) for k,v in declared.items()} if iid=="@" else child_ports.get(iid,{})
+                if pin not in ps: raise ValueError(f"{path}: unknown endpoint {key}")
+                if ps[pin].width!=n["width"]: raise ValueError(f"{path}: width mismatch {key}")
+                mapping[key]=name
+        external={}
+        for pin,v in sorted(declared.items()):
+            if ("@",pin) not in mapping: diag.append(("UNCONNECTED_PORT",path+"/@"+pin))
+            external[pin]=mapping.get(("@",pin))
+        for iid,i in sorted(insts.items()):
+            ip=path+"/"+iid
+            if i["kind"]=="module":
+                exported=elaborate(i["params"]["module"],ip,depth+1)
+                for pin,inner in exported.items():
+                    outer=mapping.get((iid,pin))
+                    if outer is not None and inner is not None: union(outer,inner)
+                    elif outer is not None: diag.append(("UNCONNECTED_MODULE_PIN",ip+"."+pin))
+            else:
+                ins={}; outs={}
+                for pin,v in child_ports[iid].items():
+                    name=mapping.get((iid,pin))
+                    if name is None:
+                        name=net(ip+"/@"+pin,v.width)
+                        diag.append(("UNCONNECTED_PORT",ip+"."+pin))
+                    (ins if v.direction=="in" else outs)[pin]=name
+                if i["kind"] in ("ram","rom"):
+                    cells+=i["params"].get("depth",1<<i["params"].get("addr_width",8))
+                    if cells>config.get("max_cells",1000000): raise ValueError("memory cell cap")
+                raw[ip]=Node(ip,i["kind"],dict(i["params"]),ins,outs)
+        return external
+    elaborate(p["top_module"],p["top_module"],0)
+    # Canonical representative can never depend on input ordering.
+    aliases={k:find(k) for k in sorted(widths)}
+    nodes={}; drivers=defaultdict(list); fanout=defaultdict(set)
+    for k,n in sorted(raw.items()):
+        ins={pin:aliases[v] for pin,v in n.inputs.items()}
+        outs={pin:aliases[v] for pin,v in n.outputs.items()}
+        nodes[k]=Node(k,n.kind,n.params,ins,outs)
+        for pin,v in outs.items(): drivers[v].append(k+"."+pin)
+        for v in ins.values(): fanout[v].add(k)
+    for v,d in sorted(drivers.items()):
+        if len(d)>1: diag.append(("MULTIPLE_DRIVERS",v))
+    deps={k:set().union(*(fanout[v] for v in n.outputs.values())) for k,n in nodes.items()}
+    return Design(nodes,{k:widths[k] for k in sorted(set(aliases.values()))},aliases,
+        {k:tuple(v) for k,v in drivers.items()},{k:tuple(sorted(v)) for k,v in fanout.items()},
+        design_hash(p),config,tuple(sorted(diag)),strongly_connected(deps))
