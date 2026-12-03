@@ -37,6 +37,59 @@ def wait_process(p,cancel,timeout=120):
 def temp_path(parent,suffix):
     fd,name=tempfile.mkstemp(suffix=suffix,dir=parent);os.close(fd);return Path(name)
 
+def verify_render_manifest(output):
+    """Reject missing/corrupt video or subtitle before treating a render as committed."""
+    output=Path(output);side=output.with_suffix(".manifest.json");subtitle=output.with_suffix(".srt")
+    if not output.is_file() or output.is_symlink() or not side.is_file() or side.is_symlink():
+        raise ValueError("missing or unsafe committed video")
+    meta=json.loads(side.read_text(encoding="utf-8"))
+    if meta.get("manifest_version")!=2 or meta.get("sha256")!=file_hash(output):
+        raise ValueError("video commit digest mismatch")
+    expected=meta.get("subtitle_sha256")
+    if expected is not None:
+        if not subtitle.is_file() or subtitle.is_symlink() or file_hash(subtitle)!=expected:raise ValueError("subtitle digest mismatch")
+    elif subtitle.exists() or subtitle.is_symlink():raise ValueError("unexpected subtitle beside captionless render")
+    return meta
+
+def publish_render(output,tmp,manifest,subtitle_data,overwrite):
+    """Publish marker last and roll back ordinary I/O failures.
+    A process/power crash may interrupt the group; verify_render_manifest
+    detects an incomplete generation. Each individual rename is atomic.
+    """
+    output=Path(output);side=output.with_suffix(".manifest.json");subtitle=output.with_suffix(".srt")
+    paths=(subtitle,output,side)
+    for path in paths:
+        if path.is_symlink() or (path.exists() and not overwrite):raise FileExistsError(path)
+    if subtitle_data is None and subtitle.exists():
+        # Never delete an unrelated user file on captionless overwrite.
+        old=verify_render_manifest(output)
+        if old.get("subtitle_sha256") is None:raise FileExistsError(subtitle)
+    manifest=dict(manifest,manifest_version=2,subtitle_sha256=hashlib.sha256(subtitle_data).hexdigest() if subtitle_data is not None else None)
+    with tempfile.TemporaryDirectory(prefix=".aether-publish-",dir=output.parent) as backup_dir:
+        backups={}
+        if overwrite:
+            for path in paths:
+                if path.exists():
+                    backup=Path(backup_dir)/path.name
+                    os.link(path,backup);backups[path]=backup
+        touched=[]
+        try:
+            if subtitle_data is not None:
+                atomic_write(subtitle,subtitle_data,overwrite=overwrite);touched.append(subtitle)
+            elif subtitle.exists():
+                subtitle.unlink();touched.append(subtitle)
+            if overwrite:os.replace(tmp,output)
+            else:os.link(tmp,output)
+            touched.append(output)
+            atomic_write(side,json.dumps(manifest,indent=2).encode(),overwrite=overwrite);touched.append(side)
+            verify_render_manifest(output)
+        except Exception:
+            for path in reversed(touched):
+                if path in backups:os.replace(backups[path],path)
+                else:path.unlink(missing_ok=True)
+            raise
+    return manifest
+
 def render_video(project,sim,output,*,fps=24,frames=48,width=1280,height=720,theme="dark",module=None,instance_path=None,overwrite=False,cancel=None,audio=None,progress=None):
     if any(type(n) is not int for n in (fps,frames,width,height)) or fps not in (24,25,30,60) or not 1<=frames<=18000 or width%2 or height%2 or not 320<=width<=1920 or not 240<=height<=1920:
         raise ValueError("invalid video settings")
@@ -123,20 +176,7 @@ def render_video(project,sim,output,*,fps=24,frames=48,width=1280,height=720,the
             manifest["audio_stream"]=ast
         check_cancel(cancel)
         manifest.update(sha256=file_hash(tmp),stream=stream,cache_key=key,chunks=chunk_records,reused_chunks=reused)
-        # Manifest is the final commit marker. Do not silently overwrite
-        # any output, even if a sidecar appeared while rendering.
-        staged=[]
-        try:
-            if presentation.get("captions"):
-                atomic_write(subtitle,srt(presentation,fps).encode(),overwrite=overwrite);staged.append(subtitle)
-            if overwrite:os.replace(tmp,output)
-            else:os.link(tmp,output)
-            staged.append(output)
-            atomic_write(side,json.dumps(manifest,indent=2).encode(),overwrite=overwrite)
-        except Exception:
-            if not overwrite:
-                for path in staged:path.unlink(missing_ok=True)
-            raise
-        return manifest
+        subtitle_data=srt(presentation,fps).encode() if presentation.get("captions") else None
+        return publish_render(output,tmp,manifest,subtitle_data,overwrite)
     finally:
         listing.unlink(missing_ok=True);tmp.unlink(missing_ok=True)

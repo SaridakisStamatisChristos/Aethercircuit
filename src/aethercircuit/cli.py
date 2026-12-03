@@ -40,10 +40,11 @@ def main(argv=None):
     s=sub.add_parser("simulate");s.add_argument("project");s.add_argument("--until",type=int,required=True);s.add_argument("--trace");s.add_argument("--bench")
     t=sub.add_parser("test");t.add_argument("project");t.add_argument("--bench",required=True)
     tt=sub.add_parser("truth-table");tt.add_argument("project");tt.add_argument("--inputs",required=True);tt.add_argument("--outputs",required=True);tt.add_argument("--until",type=int,default=0)
-    for name,formats in (("export",["svg","png","scene-bundle"]),("waveform",["svg","png","vcd","csv","json"]),("render",["mp4"])):
+    for name,formats in (("export",["svg","png","scene-bundle","atlas"]),("waveform",["svg","png","vcd","csv","json"]),("render",["mp4"])):
         e=sub.add_parser(name);e.add_argument("project");e.add_argument("--format",choices=formats,default=formats[0]);e.add_argument("--output",required=True);e.add_argument("--until",type=int,default=None);e.add_argument("--bench");e.add_argument("--module");e.add_argument("--instance-path");e.add_argument("--theme",choices=["dark","light","textbook","cinematic"],default="dark");e.add_argument("--width",type=int,default=1280);e.add_argument("--height",type=int,default=720);e.add_argument("--overwrite",action="store_true")
         if name=="waveform":e.add_argument("--signals",help="comma-separated qualified signal names")
         if name=="render":e.add_argument("--fps",type=int,default=24);e.add_argument("--frames",type=int,default=48);e.add_argument("--presentation");e.add_argument("--audio")
+    vv=sub.add_parser("verify-video");vv.add_argument("video")
     cpu=sub.add_parser("cpu8-run");cpu.add_argument("project");cpu.add_argument("--limit",type=int,default=256)
     ex=sub.add_parser("examples");ex.add_argument("action",choices=["list"]);ex.add_argument("--root")
     args=p.parse_args(argv)
@@ -63,6 +64,9 @@ def main(argv=None):
             else:
                 project,assets=load_bundle(args.bundle);print(json.dumps({"project_hash":project_hash(project),"assets":sorted(assets)}))
             return 0
+        if args.command=="verify-video":
+            from .video import verify_render_manifest
+            print(json.dumps(verify_render_manifest(args.video),indent=2));return 0
         project=load_project(args.project);design=compile_design(project)
         if args.command=="migrate":save_project(args.output,migrate_project(project),overwrite=args.overwrite);print(args.output);return 0
         if args.command=="inspect":
@@ -95,6 +99,9 @@ def main(argv=None):
                 raise ValueError("only the default lesson presentation is implemented")
             result=render_video(project,sim,output,fps=args.fps,frames=args.frames,width=args.width,height=args.height,theme=args.theme,module=args.module,instance_path=args.instance_path,overwrite=args.overwrite,audio=args.audio)
             print(json.dumps(result,indent=2));return 0
+        if args.format=="atlas":
+            from .atlas import export_atlas
+            export_atlas(project,output,sim=sim,module=args.module,instance_path=args.instance_path,width=args.width,height=args.height,theme=args.theme,overwrite=args.overwrite);print(str(output));return 0
         if args.format=="scene-bundle":
             from .scene_bundle import export_scene_bundle
             export_scene_bundle(project,sim,output,module=args.module,instance_path=args.instance_path,width=args.width,height=args.height,theme=args.theme,overwrite=args.overwrite);print(str(output));return 0

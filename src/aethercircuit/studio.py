@@ -193,7 +193,7 @@ class Studio:
         import io
         self._check(rev);keys(options,("name","format"),("module","instance_path","theme","width","height","frames","fps","audio","overwrite"))
         fmt=options["format"];name=options["name"]
-        if fmt not in ("svg","png","mp4") or not isinstance(name,str) or not name.endswith("."+fmt):raise ValueError("invalid export filename/format")
+        if fmt not in ("svg","png","mp4","atlas") or not isinstance(name,str) or not name.endswith(".zip" if fmt=="atlas" else "."+fmt):raise ValueError("invalid export filename/format")
         target=workspace_path(self.workspace,name)
         overwrite=options.get("overwrite",False)
         if type(overwrite) is not bool:raise ValueError("overwrite must be boolean")
@@ -207,6 +207,9 @@ class Studio:
         audio=workspace_path(self.workspace,options["audio"]) if options.get("audio") else None
         def task(cancel):
             if cancel():raise RuntimeError("CANCELLED")
+            if fmt=="atlas":
+                from .atlas import export_atlas
+                return export_atlas(project,target,sim=sim,module=module,instance_path=instance_path,width=width,height=height,theme=theme,overwrite=overwrite,cancel=cancel)
             if fmt=="mp4":return render_video(project,sim,target,width=width,height=height,theme=theme,module=module,instance_path=instance_path,fps=options.get("fps",24),frames=options.get("frames",48),audio=audio,overwrite=overwrite,cancel=cancel)
             pic=render_frame(project,sim,sim.tick,width=width,height=height,theme=theme,module=module,instance_path=instance_path) if sim else scene(project,width=width,height=height,theme=theme,module=module,instance_path=instance_path)
             if fmt=="svg":data=svg(pic).encode()

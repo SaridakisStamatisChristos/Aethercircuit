@@ -98,7 +98,9 @@ def main():
                 page.locator("#test-bench").click();expect(page.locator("#status")).to_contain_text("failed")
                 expect(page.locator("#cursor")).to_have_value("1")
                 # Load the packaged counter and export a real PNG via the worker.
-                page.on("dialog",lambda d:d.accept("counter-closure.acircuit.json") if d.type=="prompt" else d.accept())
+                def dialog_handler(d):d.accept("counter-closure.acircuit.json") if d.type=="prompt" else d.accept()
+                def reject_dialog(d):d.dismiss()
+                page.on("dialog",dialog_handler)
                 options=page.locator("#examples option").all()
                 counter=next(o.get_attribute("value") for o in options if "counter" in o.get_attribute("value"))
                 page.locator("#examples").select_option(counter);page.locator("#load-example").click();expect(page.locator("#status")).to_contain_text("Loaded example")
@@ -126,6 +128,28 @@ def main():
                 page.locator("#open").click();expect(page.locator("#revision")).to_have_text("rev "+str(revision+3))
                 assert state.project["project_id"]=="counter"
                 assert (Path(tmp)/"counter-closure.acircuit.json").is_file()
+                # Selected-signal download is a real browser action.
+                page.locator("#run").click();expect(page.locator("#status")).to_contain_text("done ·")
+                page.locator("#wave-signals").select_option("main/count")
+                page.locator("#trace-format").select_option("json")
+                with page.expect_download() as downloaded:page.locator("#export-trace").click()
+                trace=json.loads(Path(downloaded.value.path()).read_text(encoding="utf-8"))
+                assert set(trace["aliases"])=={"main/count"}
+                # A cancelled explicit net join changes nothing; an accepted join
+                # changes connectivity (not geometry). Use the packaged half adder.
+                half=next(o.get_attribute("value") for o in page.locator("#examples option").all() if "half-adder" in o.get_attribute("value"))
+                page.locator("#examples").select_option(half);page.locator("#load-example").click();expect(page.locator("#status")).to_contain_text("Loaded example")
+                page.remove_listener("dialog",dialog_handler)
+                page.on("dialog",reject_dialog)
+                rev=state.revision
+                page.locator('[data-instance="a"][data-pin="out"]').click();page.locator('[data-instance="b"][data-pin="out"]').click()
+                assert state.revision==rev and len(state.project["modules"][0]["nets"])==4
+                # Replace dismissal handler with approval for the next join.
+                page.remove_listener("dialog",reject_dialog)
+                page.on("dialog",dialog_handler)
+                page.locator('[data-instance="a"][data-pin="out"]').click();page.locator('[data-instance="b"][data-pin="out"]').click()
+                expect(page.locator("#status")).to_contain_text("Edited revision "+str(rev+1))
+                assert len(state.project["modules"][0]["nets"])==3
                 assert not errors,errors
                 assert not external,external
                 browser.close()

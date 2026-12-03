@@ -32,7 +32,7 @@ class Scene:
 
 from .geometry import geometry,pin_layout,instance_paths
 
-def scene(project,values=None,module=None,theme="dark",width=1280,height=720,caption="",camera=None,instance_path=None,tracks=None):
+def scene(project,values=None,module=None,theme="dark",width=1280,height=720,caption="",camera=None,instance_path=None,tracks=None,viewport=None):
     if theme not in THEMES:raise ValueError("unknown theme")
     if type(width) is not int or type(height) is not int or not 320<=width<=3840 or not 240<=height<=2160:raise ValueError("invalid render dimensions")
     bg,panel,ink,hi,lo,xcol,zcol=THEMES[theme];values=values or {}
@@ -50,6 +50,12 @@ def scene(project,values=None,module=None,theme="dark",width=1280,height=720,cap
         x0=min([b[0] for b in boxes.values()]+[a[0] for a in anchors.values()]+[p[0] for p in route_points])-45;y0=min([b[1] for b in boxes.values()]+[a[1] for a in anchors.values()]+[p[1] for p in route_points])-30
         x1=max([b[0]+b[2] for b in boxes.values()]+[a[0] for a in anchors.values()]+[p[0] for p in route_points])+45;y1=max([b[1]+b[3] for b in boxes.values()]+[a[1] for a in anchors.values()]+[p[1] for p in route_points])+30
     else:x0=y0=0;x1=y1=100
+    if viewport is not None:
+        if camera is not None or len(viewport)!=4 or any(type(v) not in (int,float) or not math.isfinite(v) for v in viewport):
+            raise ValueError("invalid explicit world viewport")
+        x0,y0,vw,vh=viewport
+        if vw<=0 or vh<=0:raise ValueError("invalid viewport extent")
+        x1=x0+vw;y1=y0+vh
     # Center the fitted schematic; narrow/portrait canvases no longer leave
     # a large unused lower half. Camera offsets remain in world units.
     bottom=100 if width<520 else 76

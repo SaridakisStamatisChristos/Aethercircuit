@@ -9,7 +9,7 @@ from jsonschema import Draft202012Validator
 from aethercircuit import compile_design,load_project,run_testbench
 from aethercircuit.render import render_frame,svg,raster,waveform
 from aethercircuit.lab import export_trace
-from aethercircuit.video import render_video,probe
+from aethercircuit.video import render_video,probe,verify_render_manifest
 
 out=Path("out");out.mkdir(exist_ok=True)
 schema=json.loads(Path("schemas/project-v1.schema.json").read_text(encoding="utf-8"))
@@ -38,6 +38,15 @@ for path in sorted(Path("examples").rglob("*.acircuit.json")):
             assert verify_scene_bundle(bundle)==meta
             portrait=render_frame(p,sim,sim.tick,width=720,height=1280,theme="light",caption="A portable portrait lesson")
             raster(portrait).save(out/"half-adder-portrait.png")
+        if name=="cpu8":
+            from aethercircuit.atlas import export_atlas
+            import zipfile
+            atlas=out/"cpu8-print-atlas.zip"
+            meta=export_atlas(p,atlas,sim=sim,module="core",overwrite=True)
+            assert meta["details"] and meta["register_pages"]
+            with zipfile.ZipFile(atlas) as z:
+                (out/"cpu8-detail-preview.png").write_bytes(z.read("detail-preview.png"))
+                (out/"cpu8-register.svg").write_bytes(z.read("register-001.svg"))
         report.append({"project":str(path),"bench":bench["id"],"trace_hash":sim.trace_hash(),"events":sim.events,"transitions":len(sim.trace)})
         if name=="four-state":
             for w,h in ((1280,720),(1920,1080)):
@@ -77,5 +86,6 @@ for path in sorted(Path("examples").rglob("*.acircuit.json")):
                 w.setnchannels(1);w.setsampwidth(2);w.setframerate(16000);w.writeframes(struct.pack("<h",0)*1600)
             av=render_video(p,sim,out/"audio-lesson.mp4",frames=12,width=320,height=240,audio=audio)
             assert av["audio_stream"]["codec_name"]=="aac"
+for video in out.glob("*.mp4"):verify_render_manifest(video)
 (out/"examples.json").write_text(json.dumps(report,indent=2),encoding="utf-8")
 print(json.dumps(report,indent=2))

@@ -49,7 +49,11 @@ aethercircuit waveform examples/cpu8/cpu8.acircuit.json --bench sum --format vcd
 aethercircuit export examples/cpu8/cpu8.acircuit.json --module core --format png --output out/cpu.png
 aethercircuit render examples/sequential/counter.acircuit.json --presentation lesson --frames 48 --output out/counter.mp4
 aethercircuit cpu8-run examples/cpu8/cpu8.acircuit.json
+aethercircuit export examples/cpu8/cpu8.acircuit.json --module core --format atlas --theme textbook --width 1920 --height 1080 --output out/cpu8-atlas.zip
+aethercircuit verify-video out/counter.mp4
 ```
+
+Print atlas ZIPs contain vector overview and overlapping readable detail sheets, a complete connection register, machine-readable pin/net inventory, and hashes. Use these instead of forcing all dense CPU labels onto a single 1080p page. Media verification checks the final MP4 and any caption sidecar against the commit marker. Ordinary publication errors roll back; a power/process crash can interrupt a multi-file export, so verify before consuming it.
 
 The shared simulator supervises CPU8 instruction boundaries; the independent interpreter lives in tests only. VCD preserves timestamps but does not encode delta cycles. CSV/JSON preserve delta metadata. Digital ticks are not physical propagation measurements.
 
