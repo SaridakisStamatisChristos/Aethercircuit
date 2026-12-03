@@ -34,9 +34,21 @@ def retirements(project,limit=256):
         if pc is None or op is None or arg is None or valid!=1 or op in (10,11) and z is None:
             raise SimulationError("CPU_UNKNOWN_CONTROL",edge,{"pc":pc,"opcode":op,"operand":arg,"z":z})
         if get(old,"halted")==1:return
-        writes=[] if op!=3 else [(arg,get(old,"acc"))]
+        if get(old,"active")!=1 or get(old,"write") not in (0,1):
+            raise SimulationError("CPU_UNKNOWN_CONTROL",edge,"active/write control")
+        before=tuple(s.states["main/cpu/data"])
+        we=get(old,"write")
         s.run(edge)
         new=s.snapshot()
+        after=tuple(s.states["main/cpu/data"])
+        writes=[]
+        if we:
+            if after[arg].text!=old["main/acc"].replace("Z","X") or any(a!=b for i,(a,b) in enumerate(zip(before,after)) if i!=arg):
+                raise SimulationError("CPU_MEMORY_CONTRACT",edge,"write address/data mismatch")
+            writes=[(arg,after[arg].number)]
+        elif before!=after:raise SimulationError("CPU_MEMORY_CONTRACT",edge,"write without enable")
+        if get(new,"retired")!=1 or we!=int(op==3):
+            raise SimulationError("CPU_RETIREMENT_CONTRACT",edge,"control mismatch")
         yield (pc,op,arg,get(new,"pc"),get(new,"acc"),get(new,"z"),get(new,"halted"),writes)
         if get(new,"halted")==1:return
         s.run(edge+9)
