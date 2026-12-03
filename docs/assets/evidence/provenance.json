@@ -1,0 +1,33 @@
+{
+  "artifact_id": 15733334979,
+  "derived": {
+    "performance.svg": {
+      "method": "bar chart of observed run timings, reference median, first packed pass and warm median",
+      "sha256": "518b1e833b263cb3776c9dc3205adc9048ae377b29dcc49dbf1b4eec1cc118e3",
+      "source": [
+        "benchmark.json",
+        "expansion-benchmark.json"
+      ]
+    }
+  },
+  "files": {
+    "adder4.png": "698b564484e86cb7428e52267b7333178ac856315fe5bcf023154f3d151b4cbd",
+    "benchmark.json": "a48655341807155a3a6f2d0f37e895c4a54d0a6683a97ac5f17795fea03aed22",
+    "counter-waveform.png": "2fd4bd846c7e7661aa78f4b9fe67e0dd2d1fc73dc3d7707eaeeea513433110df",
+    "cpu8-detail-preview.png": "a9ffeeba483f7a9c7d654c83f6f378a6dbda25a25148074c134cc86247be7188",
+    "cpu8-waveform.png": "721036656abbaed0b42068e8cd43dbca2f6f167d27b083f8c335c45c75389db3",
+    "expansion-benchmark.json": "2bd429e0a835292f07e945c5a7695abf94f48c6555a96cb75b5020b29719ac61",
+    "four-state-contact-1080.png": "52da58963d12d12c4bfda739f57ca3a4d4f777683f3d447097bace8aaf29ba04",
+    "half-adder-demo.png": "da46241ff03e9723efc6f09aaa3833b0980ed49f90cae73f4093fe9a1d99534e",
+    "i-bode.png": "0df2d6859b53943f54da28bc655871416fdc5b48fe84fdf1c6226a8c828bbec4",
+    "i-rc-schematic.png": "de427a5da651ae7e58a8b3917865f01abbd56f774df6fbb373b944319927d149",
+    "i-transient.png": "88429191fc1059b169a3a15cbbb9b3dc6454605be81bb6434768d8716c87993b",
+    "k-landscape-contact.png": "735a83aff765ff15cb33db88188b936a9f072351f819176577b10f2278d38e88",
+    "k-portrait-contact.png": "6d61dfa8525fdb1f0e60c35b2802472e7d32fcca8e5514251c61a02d81b9a914",
+    "studio-dark.png": "af8c0416f825ab94e601afe9536dbd6d5c1bc8ec1bce339d8870eb1fa43273cd",
+    "studio-light.png": "d876d9eb0ed323aab7cd688d15dac4823e457c5d48d0c3ff5d0da04776982fff"
+  },
+  "run_id": 47131023691,
+  "source_commit": "a1f19e103981a73f838c86d3211ed76d35da4096",
+  "source_manifest_sha256": "30bdd18177a09b1ca2fc5cf55ff2228d37f1a427a01f852bb0e0a63c2b67283a"
+}
