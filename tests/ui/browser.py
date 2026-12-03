@@ -59,6 +59,7 @@ def main():
                 # Failure must navigate to an actual retained observation.
                 page.locator("#expect").fill(json.dumps([{"tick":1,"signal":"main/"+carry_net,"value":"0"}]))
                 revision=state.revision;page.locator("#save-bench").click();expect(page.locator("#revision")).to_have_text("rev "+str(revision+1))
+                expect(page.locator("#status")).to_contain_text("Edited revision "+str(revision+1))
                 page.locator("#test-bench").click();expect(page.locator("#status")).to_contain_text("failed")
                 expect(page.locator("#cursor")).to_have_value("1")
                 # Load the packaged counter and export a real PNG via the worker.

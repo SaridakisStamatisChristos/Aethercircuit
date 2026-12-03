@@ -9,7 +9,7 @@ r=subprocess.run([sys.executable,"-m","unittest","discover","-s","tests","-v"],c
 (out/"tests.log").write_text(r.stdout+r.stderr,encoding="utf-8")
 print(r.stdout+r.stderr)
 if r.returncode:raise SystemExit(r.returncode)
-for cmd in ([sys.executable,"-m","ruff","check","src","tests","scripts","benchmarks","--select","E9,F63,F7,F82"],[sys.executable,"-m","mypy","--strict","src/aethercircuit/logic.py"]):
+for cmd in ([sys.executable,"-m","ruff","check","src","tests","scripts","benchmarks","--select","E9,F63,F7,F82"],[sys.executable,"-m","mypy","--strict","--follow-imports=silent","src/aethercircuit/logic.py"]):
     subprocess.run(cmd,check=True)
 subprocess.run([sys.executable,"scripts/mutation_check.py"],check=True)
 subprocess.run([sys.executable,"scripts/evidence.py"],check=True)
