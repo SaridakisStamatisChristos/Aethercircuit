@@ -50,6 +50,11 @@ def main(argv=None):
     vv=sub.add_parser("verify-video");vv.add_argument("video")
     arch=sub.add_parser("assemble");arch.add_argument("source");arch.add_argument("--width",type=int,choices=[8,16],default=8);arch.add_argument("--output",required=True);arch.add_argument("--overwrite",action="store_true")
     ax=sub.add_parser("cpu-run");ax.add_argument("project");ax.add_argument("--limit",type=int,default=256)
+    ds=sub.add_parser("disassemble");ds.add_argument("program");ds.add_argument("--width",type=int,choices=[8,16],default=8)
+    pl=sub.add_parser("pipeline");pl.add_argument("source");pl.add_argument("--width",type=int,choices=[8,16],default=8);pl.add_argument("--cache");pl.add_argument("--max-cycles",type=int,default=10000)
+    ca=sub.add_parser("cache");ca.add_argument("job")
+    cu=sub.add_parser("curriculum");cu.add_argument("manifest");cu.add_argument("--lesson");cu.add_argument("--answer")
+    de=sub.add_parser("cpu-debug");de.add_argument("project");de.add_argument("--limit",type=int,default=256);de.add_argument("--breakpoint",action="append",type=int,default=[]);de.add_argument("--watch",action="append",default=[])
     cpu=sub.add_parser("cpu8-run");cpu.add_argument("project");cpu.add_argument("--limit",type=int,default=256)
     ex=sub.add_parser("examples");ex.add_argument("action",choices=["list"]);ex.add_argument("--root")
     args=p.parse_args(argv)
@@ -85,6 +90,27 @@ def main(argv=None):
             from .cpu_extended import from_assembly
             result=from_assembly(Path(args.source).read_text(encoding="utf-8"),args.width)
             save_project(args.output,result["project"],overwrite=args.overwrite);print(json.dumps(result["assembly"],indent=2));return 0
+        if args.command=="disassemble":
+            from .isa import disassemble
+            from .model import loads
+            value=loads(Path(args.program).read_text(encoding="utf-8"));print(disassemble(value["words"] if isinstance(value,dict) else value,args.width),end="");return 0
+        if args.command=="pipeline":
+            from .isa import assemble
+            from .pipeline import run_pipeline
+            from .cache import CacheConfig
+            from .model import loads
+            config=CacheConfig(**loads(Path(args.cache).read_text(encoding="utf-8"))) if args.cache else None
+            result=run_pipeline(assemble(Path(args.source).read_text(encoding="utf-8"),args.width)["words"],args.width,config,args.max_cycles)
+            print(json.dumps(result,indent=2));return 0 if result["status"]=="HALTED" else 3
+        if args.command=="cache":
+            from .cache import CacheConfig,trace
+            from .model import loads,keys
+            j=loads(Path(args.job).read_text(encoding="utf-8"));keys(j,("schema_version","config","operations"),("initial",))
+            if j["schema_version"]!=1:raise ValueError("cache schema version")
+            print(json.dumps(trace(CacheConfig(**j["config"]),j["operations"],j.get("initial")),indent=2));return 0
+        if args.command=="curriculum":
+            from .curriculum import run_curriculum
+            result=run_curriculum(args.manifest,args.lesson,args.answer);print(json.dumps(result,indent=2));return 0 if (all(x["pass"] for x in result) if isinstance(result,list) else result["pass"]) else 1
         if args.command=="verify-video":
             from .video import verify_render_manifest
             print(json.dumps(verify_render_manifest(args.video),indent=2));return 0
@@ -93,6 +119,9 @@ def main(argv=None):
         if args.command=="inspect":
             signal=args.signal if "/" in args.signal else project["top_module"]+"/"+args.signal
             print(json.dumps(inspect_net(design,signal),indent=2));return 0
+        if args.command=="cpu-debug":
+            from .curriculum import debug
+            print(json.dumps(debug(project,limit=args.limit,breakpoints=args.breakpoint,watchpoints=args.watch),indent=2));return 0
         if args.command=="cpu-run":
             from .cpu_extended import retirements
             print(json.dumps(list(retirements(project,args.limit)),indent=2));return 0

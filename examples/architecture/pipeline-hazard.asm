@@ -1,0 +1,8 @@
+LDI R0, 7
+STORE R0, 9
+LOAD R1, 9
+ADD R1, R0
+XOR R2, R2
+JZ done
+STORE R1, 20
+done: HALT
