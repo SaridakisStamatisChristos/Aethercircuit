@@ -5,6 +5,7 @@ import threading
 import json
 from playwright.sync_api import sync_playwright,expect
 from aethercircuit.studio import make_server
+from aethercircuit.model import design_hash
 
 def main():
     out=Path("out");out.mkdir(exist_ok=True)
@@ -43,6 +44,40 @@ def main():
                 probes=[i["id"] for i in state.project["modules"][0]["instances"] if i["kind"]=="probe"]
                 wire(xor,"out",probes[0],"in");wire(and_,"out",probes[1],"in")
                 expect(page.locator("g[data-net]")).to_have_count(4)
+                # Rectangle selection and layout-only edits must preserve the design.
+                before=design_hash(state.project);page.locator("#fit").click()
+                boxes=state.geometry("main")["boxes"]
+                selected_boxes=[boxes[a],boxes[b]]
+                def screen(x,y):
+                    return page.locator("#canvas").evaluate("(svg,p)=>{const v=svg.createSVGPoint();v.x=p[0];v.y=p[1];const t=v.matrixTransform(svg.getScreenCTM());return [t.x,t.y]}",[x,y])
+                page.locator("#select-mode").click()
+                page.mouse.move(*screen(min(q[0] for q in selected_boxes)-15,min(q[1] for q in selected_boxes)-15))
+                page.mouse.down()
+                page.mouse.move(*screen(max(q[0]+q[2] for q in selected_boxes)+15,max(q[1]+q[3] for q in selected_boxes)+15),steps=8)
+                page.mouse.up()
+                expect(page.locator("#selection")).to_have_text("2 components selected")
+                page.locator("#select-mode").click()
+                x,y,w,h=boxes[a];rev=state.revision
+                page.mouse.move(*screen(x+w/2,y+h/2));page.mouse.down()
+                page.mouse.move(*screen(x+w/2+40,y+h/2+20),steps=8);page.mouse.up()
+                expect(page.locator("#status")).to_contain_text("Edited revision "+str(rev+1))
+                for iid in (a,b):
+                    selfpos=state.project["layout"]["main"]["positions"][iid]
+                    assert selfpos==[boxes[iid][0]+40,boxes[iid][1]+20],(iid,selfpos,boxes[iid])
+                assert design_hash(state.project)==before
+                page.locator("#rotate").click()
+                expect(page.locator("#status")).to_contain_text("Edited revision "+str(rev+2))
+                assert all(state.project["layout"]["main"]["rotation"][iid]==90 for iid in (a,b))
+                assert design_hash(state.project)==before
+                page.locator("#undo").click();expect(page.locator("#revision")).to_have_text("rev "+str(rev+3))
+                page.locator("#undo").click();expect(page.locator("#revision")).to_have_text("rev "+str(rev+4))
+                assert design_hash(state.project)==before
+                # A focused pin/node must survive a redraw for keyboard users.
+                node=page.locator(f'g[data-node="{a}"]')
+                node.focus();node.press("Enter");expect(node).to_be_focused()
+                page.keyboard.press("Tab")
+                expect(page.locator(f'[data-instance="{a}"][data-pin="out"]')).to_be_focused()
+                page.keyboard.press("Escape")
                 m=state.project["modules"][0]
                 sum_net=next(n["id"] for n in m["nets"] if [xor,"out"] in n["endpoints"])
                 carry_net=next(n["id"] for n in m["nets"] if [and_,"out"] in n["endpoints"])
@@ -67,6 +102,12 @@ def main():
                 options=page.locator("#examples option").all()
                 counter=next(o.get_attribute("value") for o in options if "counter" in o.get_attribute("value"))
                 page.locator("#examples").select_option(counter);page.locator("#load-example").click();expect(page.locator("#status")).to_contain_text("Loaded example")
+                page.locator("#reset").click();expect(page.locator("#status")).to_contain_text("paused")
+                page.locator("#clock-step").click();expect(page.locator("#logical-time")).to_have_text("t = 2 ns")
+                assert state.job["sim"].value_at("main/count",2)=="0001"
+                page.locator("#clock-step").click();expect(page.locator("#logical-time")).to_have_text("t = 4 ns")
+                page.locator("#clock-step").click();expect(page.locator("#logical-time")).to_have_text("t = 6 ns")
+                assert state.job["sim"].value_at("main/count",6)=="0010"
                 page.locator("#media-format").select_option("png");page.locator("#media-name").fill("counter.png")
                 page.locator("#export-start").click();expect(page.locator("#export-status")).to_contain_text("done",timeout=30000)
                 assert (Path(tmp)/"counter.png").read_bytes().startswith(b"\x89PNG")

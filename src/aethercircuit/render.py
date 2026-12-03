@@ -43,19 +43,22 @@ def scene(project,values=None,module=None,theme="dark",width=1280,height=720,cap
     anchors={(p['instance'],p['pin']):(p['x'],p['y'],p['width'],int(p['direction']=='out')) for p in g['pins']}
     s=Scene(width,height,bg,[])
     tracks=tracks or {}
-    s.text(30,24,fit_text(project["name"],width-60,24),ink,24)
-    s.text(30,55,"DIGITAL LAB  /  "+module.upper(),hi,13)
+
     # Reserve bottom margin for legend/captions. Common coordinates are used for both backends.
     if boxes or anchors:
         route_points=[pt for r in g["routes"].values() for seg in r["segments"] for pt in seg]
         x0=min([b[0] for b in boxes.values()]+[a[0] for a in anchors.values()]+[p[0] for p in route_points])-45;y0=min([b[1] for b in boxes.values()]+[a[1] for a in anchors.values()]+[p[1] for p in route_points])-30
         x1=max([b[0]+b[2] for b in boxes.values()]+[a[0] for a in anchors.values()]+[p[0] for p in route_points])+45;y1=max([b[1]+b[3] for b in boxes.values()]+[a[1] for a in anchors.values()]+[p[1] for p in route_points])+30
     else:x0=y0=0;x1=y1=100
-    scale=min((width-60)/(x1-x0),(height-155)/(y1-y0))
-    scale=min(scale,2.0)
+    # Center the fitted schematic; narrow/portrait canvases no longer leave
+    # a large unused lower half. Camera offsets remain in world units.
+    bottom=100 if width<520 else 76
+    usable_w=width-60;usable_h=height-85-bottom
+    scale=min(usable_w/(x1-x0),usable_h/(y1-y0),2.0)
+    center_x=(x0+x1)/2;center_y=(y0+y1)/2
     if camera:
-        scale*=camera.get("zoom",1);x0+=camera.get("x",0);y0+=camera.get("y",0)
-    def xy(x,y):return round(30+(x-x0)*scale,3),round(85+(y-y0)*scale,3)
+        scale*=camera.get("zoom",1);center_x+=camera.get("x",0);center_y+=camera.get("y",0)
+    def xy(x,y):return round(width/2+(x-center_x)*scale,3),round(85+usable_h/2+(y-center_y)*scale,3)
     def line(a,b,col,w=2,dash=False):
         s.line(*xy(*a),*xy(*b),col,max(1,w*scale),dash)
     def label(x,y,t,col=ink,size=12):s.text(*xy(x,y),t,col,max(7,size*scale))
@@ -73,13 +76,16 @@ def scene(project,values=None,module=None,theme="dark",width=1280,height=720,cap
         for pt in route["junctions"]:s.circle(*xy(*pt),max(2,3*scale),color)
         if route["label"] and tracks.get("labels",{}).get(module+"/"+n["id"],True):
             label(*route["label"],n["id"]+" "+(value if len(value)<=16 else value[:8]+"..."),color,10)
-    if g["diagnostics"]:
-        s.text(max(30,width-285),55,f'{len(g["diagnostics"])} layout/routing warnings',xcol,12)
     z=project["layout"].get(module,{}).get("z_order",[])
     for iid in sorted(boxes,key=lambda k:(z.index(k)+1 if k in z else 0,k)):
         x,y,w,h,inst=boxes[iid]
         px,py=xy(x,y);s.rect(px,py,w*scale,h*scale,panel,ink,max(1,1.4*scale))
-        label(x+9,y+8,iid,ink,15);label(x+9,y+25,inst["kind"].upper(),hi,11)
+        # Fit long identifiers into their component box, including rotation.
+        name_size=max(7,min(15*scale,(w*scale-12)/max(1,len(iid)*.64)))
+        kind_name=inst["kind"].upper()
+        kind_size=max(7,min(11*scale,(w*scale-12)/max(1,len(kind_name)*.64)))
+        s.text(px+min(9*scale,9),py+min(8*scale,8),iid,ink,name_size)
+        s.text(px+min(9*scale,9),py+min(25*scale,25),kind_name,hi,kind_size)
         for path in g["symbols"][iid]["paths"]:
             for a,b in zip(path,path[1:]):line(a,b,hi,1.5)
         for ax,ay,r in g["symbols"][iid]["rings"]:s.ring(*xy(ax,ay),max(2,r*scale),hi)
@@ -95,9 +101,18 @@ def scene(project,values=None,module=None,theme="dark",width=1280,height=720,cap
         if iid=="@":
             s.circle(*xy(ax,ay),max(3,5*scale),hi)
             label(ax-12 if side else ax+8,ay-18,pin+" ["+str(pw)+"]",ink,11)
+    # Opaque safe areas prevent a camera zoom from drawing wires over captions
+    # or header. Narrow images use a two-column legend rather than overlap.
+    s.rect(0,0,width,77,bg,bg,0)
+    s.rect(0,height-bottom,width,bottom,bg,bg,0)
+    s.text(30,24,fit_text(project["name"],width-60,24),ink,24)
+    heading="DIGITAL LAB / "+module.upper()
+    if g["diagnostics"]:heading+=" / "+str(len(g["diagnostics"]))+" ROUTING WARNINGS"
+    s.text(30,55,fit_text(heading,width-60,13),xcol if g["diagnostics"] else hi,13)
     legend=[("1 HIGH",hi),("0 LOW",lo),("X UNKNOWN",xcol),("Z HIGH-Z",zcol)]
-    for j,(t,c) in enumerate(legend):s.text(30+j*(width-60)/4,height-38,t,c,13)
-    if caption:s.text(30,height-63,fit_text(caption,width-60,15),ink,15)
+    cols=2 if width<520 else 4
+    for j,(t,c) in enumerate(legend):s.text(30+(j%cols)*(width-60)/cols,height-38-(1-j//cols)*19 if cols==2 else height-38,t,c,13)
+    if caption:s.text(30,height-bottom+8,fit_text(caption,width-60,15),ink,15)
     card=tracks.get("title")
     if card:
         s.rect(20,height*.30,width-40,height*.40,bg,hi,2)
