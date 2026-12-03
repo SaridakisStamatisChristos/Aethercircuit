@@ -43,7 +43,7 @@ def verify_render_manifest(output):
     if not output.is_file() or output.is_symlink() or not side.is_file() or side.is_symlink():
         raise ValueError("missing or unsafe committed video")
     meta=json.loads(side.read_text(encoding="utf-8"))
-    if meta.get("manifest_version")!=2 or meta.get("sha256")!=file_hash(output):
+    if not isinstance(meta,dict) or meta.get("manifest_version")!=2 or meta.get("sha256")!=file_hash(output):
         raise ValueError("video commit digest mismatch")
     expected=meta.get("subtitle_sha256")
     if expected is not None:
@@ -81,6 +81,9 @@ def publish_render(output,tmp,manifest,subtitle_data,overwrite):
             if overwrite:os.replace(tmp,output)
             else:os.link(tmp,output)
             touched.append(output)
+            # Publication consumes staging in both modes. Never leave a
+            # writable alias of a committed output at the staging path.
+            if not overwrite:Path(tmp).unlink()
             atomic_write(side,json.dumps(manifest,indent=2).encode(),overwrite=overwrite);touched.append(side)
             verify_render_manifest(output)
         except Exception:
