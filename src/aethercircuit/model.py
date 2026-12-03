@@ -134,7 +134,7 @@ def validate_project(p):
     for mid,layout in p["layout"].items():
         if mid not in mods:
             raise ValueError("layout references unknown module")
-        keys(layout,("positions",),("routes","rotation","groups"))
+        keys(layout,("positions",),("routes","rotation","groups","z_order"))
         if not isinstance(layout["positions"],dict):
             raise ValueError("positions must be object")
         instances=indexed(mods[mid]["instances"])
@@ -154,6 +154,8 @@ def validate_project(p):
         rotation=layout.get("rotation",{})
         if not isinstance(rotation,dict) or any(k not in instances or type(v) is not int or v not in (0,90,180,270) for k,v in rotation.items()):
             raise ValueError("invalid rotation")
+        z=layout.get("z_order",[])
+        if not isinstance(z,list) or any(not isinstance(k,str) or k not in instances for k in z) or len(set(z))!=len(z):raise ValueError("invalid z order")
         groups=layout.get("groups",{})
         if not isinstance(groups,dict) or any(not isinstance(v,list) or any(k not in instances for k in v) for v in groups.values()):
             raise ValueError("invalid layout groups")

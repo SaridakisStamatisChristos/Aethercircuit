@@ -13,7 +13,9 @@ from .sim import Simulator,SimulationError
 from .lab import export_trace,run_testbench,AssertionFailure
 from .logic import integer
 from .render import svg,scene,waveform
-from .geometry import geometry,auto_layout
+from .geometry import geometry,auto_layout,instance_paths
+from .export_jobs import ExportJobs
+from .examples import catalog,get_example
 from .storage import workspace_path,save_project,atomic_write
 from .model import load_project,canonical,project_hash
 
@@ -24,10 +26,11 @@ def empty_project():
 
 def registry():
     result=[]
+    categories={"Sources":("switch","constant","clock"),"Gates":("not","buf","wire","and","or","xor","nand","nor","xnor","mux","tri"),"Bus":("split","join","resize","decoder","encoder","compare","zero_detect"),"Arithmetic":("half_adder","full_adder","add","sub","increment","shl","shr","alu"),"Memory":("ram","rom"),"Sequential":("dff","register","counter","latch"),"Indicators":("probe","led")}
     defaults={"join":{"width":2,"parts":[1,1]},"clock":{"initial":"0","high":5,"low":5},"split":{"width":2,"hi":0,"lo":0}}
     for k in KINDS:
         p=defaults.get(k,{"width":1})
-        result.append({"kind":k,"params":p,"ports":{n:{"width":v.width,"direction":v.direction} for n,v in ports(k,p).items()}})
+        result.append({"kind":k,"category":next(c for c,ks in categories.items() if k in ks),"params":p,"ports":{n:{"width":v.width,"direction":v.direction} for n,v in ports(k,p).items()}})
     return result
 
 class Conflict(ValueError):pass
@@ -39,6 +42,7 @@ class Studio:
         self.project=empty_project();self.revision=0;self.job=None;self.job_id=0
         self.undo=[];self.redo=[];self.filename=None;self.saved_revision=None
         self.recovery_path=self.workspace/".aether-recovery.json"
+        self.exports=ExportJobs();self.run_history=[]
 
     def _recoverable(self):
         return self.recovery_path.is_file() and not self.recovery_path.is_symlink()
@@ -82,7 +86,7 @@ class Studio:
     def new(self,rev,p=None):
         self._check(rev);candidate=deepcopy(p if p is not None else empty_project());validate_project(candidate)
         self.project=candidate
-        self.revision+=1;self.undo=[];self.redo=[];self.filename=None;self.saved_revision=None;self.job=None
+        self._remember_run();self.revision+=1;self.undo=[];self.redo=[];self.filename=None;self.saved_revision=None;self.job=None
         self.recovery_path.unlink(missing_ok=True)
         return self.snapshot()
 
@@ -101,21 +105,36 @@ class Studio:
         self.filename=name;self.saved_revision=project_hash(p);return self.snapshot()
 
     def geometry(self,module):
-        return geometry(self.project,module)
+        return {**geometry(self.project,module),"contexts":instance_paths(self.project,module)}
+
+    def _remember_run(self):
+        if self.job:
+            j=self.job;s=j["sim"]
+            self.run_history.append({"id":j["id"],"revision":j["revision"],"name":j["project"]["name"],"state":j["state"],"tick":s.tick,"events":s.events})
+            self.run_history=self.run_history[-20:]
+
+    def _ui_design(self,project):
+        d=compile_design(project)
+        if len(d.aliases)>20000 or sum(d.widths[n] for n in d.aliases.values())>2*1024*1024:
+            raise ValueError("studio live-state cap; use headless CLI for this design")
+        return d
+
+    def load_example(self,rev,name):
+        p=get_example(name);self.new(rev,p);self._checkpoint();return self.snapshot()
 
     def start(self,rev,until,bench=None):
-        self._check(rev);project=deepcopy(self.project);design=compile_design(project)
+        self._check(rev);project=deepcopy(self.project);design=self._ui_design(project)
         b=indexed(project["testbenches"]).get(bench) if bench else None
         if bench and not b:raise ValueError("unknown bench")
         until=integer(until,0,design.config.get("max_tick",MAX_TICK),"until")
         sim=Simulator(design,expand_stimuli(b["stimuli"],b["until"]) if b else ())
-        self.job_id+=1;self.job={"id":self.job_id,"revision":rev,"project":project,"sim":sim,"until":until,"state":"paused","error":None}
+        self._remember_run();self.job_id+=1;self.job={"id":self.job_id,"revision":rev,"project":project,"sim":sim,"until":until,"state":"paused","error":None}
         return self.status()
 
     def status(self):
         if not self.job:return None
         j=self.job;s=j["sim"]
-        return {"id":j["id"],"revision":j["revision"],"state":j["state"],"tick":s.tick,"until":j["until"],"events":s.events,"values":s.snapshot(),"diagnostics":s.diagnostics[-100:],"error":j["error"],"complete":s.complete,"settled":s.settled,"last_settled_tick":s.last_settled_tick}
+        return {"id":j["id"],"revision":j["revision"],"state":j["state"],"tick":s.tick,"until":j["until"],"events":s.events,"values":s.snapshot(),"diagnostics":s.diagnostics[-100:],"error":j["error"],"complete":s.complete,"settled":s.settled,"last_settled_tick":s.last_settled_tick,"history":list(self.run_history)}
 
     def action(self,id,action):
         if not self.job or id!=self.job["id"]:raise Conflict("STALE_JOB")
@@ -148,14 +167,59 @@ class Studio:
     def test_bench(self,rev,bench):
         self._check(rev);project=deepcopy(self.project);b=indexed(project["testbenches"])[bench]
         failures=[]
-        try:s=run_testbench(compile_design(project),b)
+        try:s=run_testbench(self._ui_design(project),b)
         except AssertionFailure as e:s=e.sim;failures=e.failures
-        self.job_id+=1;self.job={"id":self.job_id,"revision":rev,"project":project,"sim":s,"until":b["until"],"state":"done","error":None}
+        self._remember_run();self.job_id+=1;self.job={"id":self.job_id,"revision":rev,"project":project,"sim":s,"until":b["until"],"state":"done","error":None}
         return {"pass":not failures,"failures":failures,"trace_hash":s.trace_hash(),"job":self.status()}
+
+    def set_switch(self,id,driver,value,tick):
+        if not self.job or id!=self.job["id"] or self.job["revision"]!=self.revision:raise Conflict("STALE_JOB")
+        j=self.job
+        if j["state"] not in ("running","paused"):raise ValueError("run not active")
+        integer(tick,j["sim"].tick+1,j["until"],"stimulus tick")
+        try:j["sim"].set_switch(driver,value,tick)
+        except SimulationError as e:j["state"]="failed";j["error"]=str(e);raise
+        return self.status()
+
+    def trace_next(self,signal,tick,direction):
+        if not self.job:raise ValueError("no run")
+        s=self.job["sim"];integer(tick,0,max(0,s.last_settled_tick),"cursor tick")
+        return s.next_change(signal,tick,direction)
+
+    def export_start(self,rev,options):
+        from .model import keys
+        from .render import raster,render_frame
+        from .video import render_video
+        import io
+        self._check(rev);keys(options,("name","format"),("module","instance_path","theme","width","height","frames","fps","audio","overwrite"))
+        fmt=options["format"];name=options["name"]
+        if fmt not in ("svg","png","mp4") or not isinstance(name,str) or not name.endswith("."+fmt):raise ValueError("invalid export filename/format")
+        target=workspace_path(self.workspace,name)
+        overwrite=options.get("overwrite",False)
+        if type(overwrite) is not bool:raise ValueError("overwrite must be boolean")
+        if target.exists() and not overwrite:raise FileExistsError(target)
+        project=deepcopy(self.project);module=options.get("module",project["top_module"]);theme=options.get("theme","dark")
+        instance_path=options.get("instance_path")
+        width=integer(options.get("width",1280),320,3840,"width");height=integer(options.get("height",720),240,2160,"height")
+        job=self.job if self.job and self.job["revision"]==rev else None
+        sim=job["sim"] if job and job["state"]=="done" and job["sim"].complete else None
+        if fmt=="mp4" and sim is None:raise ValueError("complete a run before video export")
+        audio=workspace_path(self.workspace,options["audio"]) if options.get("audio") else None
+        def task(cancel):
+            if cancel():raise RuntimeError("CANCELLED")
+            if fmt=="mp4":return render_video(project,sim,target,width=width,height=height,theme=theme,module=module,fps=options.get("fps",24),frames=options.get("frames",48),audio=audio,overwrite=overwrite,cancel=cancel)
+            pic=render_frame(project,sim,sim.tick,width=width,height=height,theme=theme,module=module,instance_path=instance_path) if sim else scene(project,width=width,height=height,theme=theme,module=module,instance_path=instance_path)
+            if fmt=="svg":data=svg(pic).encode()
+            else:
+                buf=io.BytesIO();raster(pic).save(buf,format="PNG");data=buf.getvalue()
+            if cancel():raise RuntimeError("CANCELLED")
+            atomic_write(target,data,overwrite=overwrite)
+            return {"bytes":len(data),"path":name}
+        return self.exports.start(rev,name,task)
 
     def trace(self,signal,start,end):
         if not self.job:raise ValueError("no run")
-        s=self.job["sim"];start=integer(start,0,s.tick,"start");end=integer(end,start,s.tick,"end")
+        s=self.job["sim"];start=integer(start,0,s.last_settled_tick,"start");end=integer(end,start,s.last_settled_tick,"end")
         if signal not in s.design.aliases:raise ValueError("unknown signal")
         net=s.design.aliases[signal]
         changes=[{"tick":x.tick,"delta":x.delta,"value":x.new} for x in s.trace_window(signal,start,end,limit=20000)]
@@ -190,6 +254,11 @@ def make_server(workspace,port=8765):
                 self.reply(200,data,{"/":"text/html; charset=utf-8","/app.js":"text/javascript; charset=utf-8","/style.css":"text/css; charset=utf-8"}[path]);return
             if path=="/api/v1/project":self.reply(200,state.snapshot());return
             if path=="/api/v1/registry":self.reply(200,registry());return
+            if path=="/api/v1/examples":
+                try:self.reply(200,catalog())
+                except (ValueError,OSError) as e:self.reply(400,{"error":str(e)})
+                return
+            if path=="/api/v1/export-status":self.reply(200,state.exports.status());return
             if path=="/api/v1/files":
                 self.reply(200,sorted(x.name for x in state.workspace.glob("*.acircuit.json") if x.is_file() and not x.is_symlink()));return
             self.reply(404,{"error":"not found"})
@@ -206,6 +275,11 @@ def make_server(workspace,port=8765):
                 elif p=="/api/v1/recover":data=state.recover(b["revision"])
                 elif p=="/api/v1/save":data=state.save(b["name"],b["revision"])
                 elif p=="/api/v1/open":data=state.open(b["name"],b["revision"])
+                elif p=="/api/v1/example":data=state.load_example(b["revision"],b["name"])
+                elif p=="/api/v1/switch":data=state.set_switch(b["id"],b["driver"],b["value"],b["tick"])
+                elif p=="/api/v1/trace-next":data=state.trace_next(b["signal"],b["tick"],b["direction"])
+                elif p=="/api/v1/export-start":data=state.export_start(b["revision"],b["options"])
+                elif p=="/api/v1/export-cancel":data=state.exports.cancel(b["id"])
                 elif p=="/api/v1/geometry":data=state.geometry(b["module"])
                 elif p=="/api/v1/auto-layout":
                     state._check(b["revision"]);q=deepcopy(state.project);mid=b["module"]
@@ -220,10 +294,10 @@ def make_server(workspace,port=8765):
                     data=state.test_bench(b["revision"],b["bench"])
                 elif p=="/api/v1/waveform":
                     if not state.job:raise ValueError("no run")
-                    data={"svg":svg(waveform(state.job["sim"],b.get("signals"),theme=b.get("theme","dark"),start=b.get("start",0),end=b.get("end")))}
+                    data={"svg":svg(waveform(state.job["sim"],b.get("signals"),theme=b.get("theme","dark"),start=b.get("start",0),end=b.get("end"),cursor=b.get("cursor")))}
                 elif p=="/api/v1/preview":
                     vals=state.job["sim"].snapshot() if state.job and state.job["revision"]==state.revision else {}
-                    data={"svg":svg(scene(state.project,vals,module=b["module"],theme=b.get("theme","dark")))}
+                    data={"svg":svg(scene(state.project,vals,module=b["module"],theme=b.get("theme","dark"),instance_path=b.get("instance_path")))}
                 elif p=="/api/v1/export":
                     if not state.job:raise ValueError("no run")
                     data={"text":export_trace(state.job["sim"],b["format"],b.get("signals"))}
@@ -232,7 +306,10 @@ def make_server(workspace,port=8765):
             except Conflict as e:self.reply(409,{"error":str(e)})
             except AssertionFailure as e:self.reply(422,{"error":"ASSERTION_FAILED","failures":e.failures})
             except (ValueError,KeyError,TypeError,OSError,SimulationError) as e:self.reply(400,{"error":str(e)})
-    server=HTTPServer(("127.0.0.1",port),Handler)
+    class LocalServer(HTTPServer):
+        def server_close(self):
+            state.exports.close();super().server_close()
+    server=LocalServer(("127.0.0.1",port),Handler)
     return server,state
 
 def serve(workspace,port):

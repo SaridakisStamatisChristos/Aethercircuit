@@ -82,7 +82,7 @@ def _segments(edges):
 
 class Router:
     def __init__(self,boxes,pins,manual):
-        self.boxes=boxes;self.occupied=set()
+        self.boxes=boxes;self.occupied=set();self.reserved=set()
         obstacles=[(x-CLEARANCE,y-CLEARANCE,x+w+CLEARANCE,y+h+CLEARANCE) for x,y,w,h in boxes.values()]
         points=[(p["x"],p["y"]) for p in pins]+[(p["x"]+STUB*p["dx"],p["y"]+STUB*p["dy"]) for p in pins]
         points.extend(tuple(pt) for path in manual.values() for pt in path)
@@ -148,16 +148,23 @@ class Router:
             if yi+1<len(self.y):neighbors.append(((p[0],self.y[yi+1]),1))
             for q,nd in neighbors:
                 edge=_edge(p,q)
-                if edge in self.blocked or edge in self.occupied:continue
+                if edge in self.blocked or edge in self.occupied or edge in self.reserved:continue
                 ng=g+abs(p[0]-q[0])+abs(p[1]-q[1])+(14 if d!=2 and d!=nd else 0)
                 ns=(q,nd)
                 if ng<cost.get(ns,float("inf")):
                     cost[ns]=ng;parent[ns]=state;heapq.heappush(queue,(ng+heuristic(q),ng,q,nd))
         return None
 
+    def reserve_pins(self,pins):
+        for p in pins:
+            a=(p["x"],p["y"]);b=(a[0]+STUB*p["dx"],a[1]+STUB*p["dy"])
+            self.reserved.update(self.elementary(a,b))
+
     def route(self,pins,waypoints):
         ordered=sorted(pins,key=lambda p:(p["direction"]!="out",p["instance"],p["pin"]))
         if len(ordered)<2:return [],[],[]
+        # Other nets cannot take a later pin escape lane. Current-net stubs
+        # are available at their own endpoint and reserved when committed.
         edges=set();tree=set();diagnostics=[]
         def point(p):return (p["x"],p["y"])
         def stub(p):return (p["x"]+STUB*p["dx"],p["y"]+STUB*p["dy"])
@@ -198,9 +205,12 @@ def _label(segments,boxes,previous,text):
 @lru_cache(maxsize=24)
 def _geometry(serialized):
     data=json.loads(serialized);m=data["module"];layout=data["layout"];modules=data["ports"]
+    if len(m["instances"])>1000 or len(m["nets"])>4000:raise ValueError("schematic viewport cap; split into smaller modules")
     boxes,pins=_layout(m,layout,modules);manual=layout.get("routes",{})
+    if len(pins)>12000:raise ValueError("schematic pin cap")
     lookup={(p["instance"],p["pin"]):p for p in pins}
     router=Router(boxes,pins,manual)
+    router.reserve_pins(pins)
     diagnostics=[]
     ordered=sorted(boxes)
     # Bounded overlap diagnostic for large graphs.
@@ -216,6 +226,10 @@ def _geometry(serialized):
     routes={};labels=[]
     for n in sorted(m["nets"],key=lambda n:n["id"]):
         pts=[lookup[tuple(e)] for e in n["endpoints"] if tuple(e) in lookup]
+        for i,pin in n["endpoints"]:
+            p=lookup.get((i,pin))
+            if p is None:diagnostics.append({"code":"UNKNOWN_ENDPOINT","objects":[n["id"],i,pin]})
+            elif p["width"]!=n["width"]:diagnostics.append({"code":"WIDTH_MISMATCH","objects":[n["id"],i,pin]})
         segments,junctions,warnings=router.route(pts,manual.get(n["id"],[]))
         label=_label(segments,boxes,labels,n["id"]+" "+("0"*min(n["width"],16))) if segments else None
         routes[n["id"]]={"segments":segments,"junctions":junctions,"label":label,"warnings":warnings}
@@ -268,3 +282,17 @@ def auto_layout(project,module):
             positions[k]=[x,y];y+=h+70;maxw=max(maxw,w)
         x+=maxw+125
     return positions
+
+def instance_paths(project,module,limit=1000):
+    """Bounded qualified hierarchy contexts; safe even while editing an invalid graph."""
+    mods=indexed(project["modules"]);top=project["top_module"];result=[]
+    stack=[(top,top,())];visited=0
+    while stack:
+        mid,path,ancestry=stack.pop()
+        visited+=1
+        if visited>10000 or len(result)>=limit:break
+        if mid in ancestry or mid not in mods:continue
+        if mid==module:result.append(path)
+        for i in reversed(sorted(mods[mid]["instances"],key=lambda i:i["id"])):
+            if i["kind"]=="module":stack.append((i["params"]["module"],path+"/"+i["id"],(*ancestry,mid)))
+    return sorted(result)

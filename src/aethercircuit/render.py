@@ -27,9 +27,9 @@ class Scene:
     def circle(self,x,y,r,fill):
         self.items.append(("circle",x,y,r,fill))
 
-from .geometry import geometry,pin_layout
+from .geometry import geometry,pin_layout,instance_paths
 
-def scene(project,values=None,module=None,theme="dark",width=1280,height=720,caption="",camera=None):
+def scene(project,values=None,module=None,theme="dark",width=1280,height=720,caption="",camera=None,instance_path=None):
     if theme not in THEMES:raise ValueError("unknown theme")
     if type(width) is not int or type(height) is not int or not 320<=width<=3840 or not 240<=height<=2160:raise ValueError("invalid render dimensions")
     bg,panel,ink,hi,lo,xcol,zcol=THEMES[theme];values=values or {}
@@ -55,15 +55,9 @@ def scene(project,values=None,module=None,theme="dark",width=1280,height=720,cap
     def line(a,b,col,w=2,dash=False):
         s.line(*xy(*a),*xy(*b),col,max(1,w*scale),dash)
     def label(x,y,t,col=ink,size=12):s.text(*xy(x,y),t,col,max(7,size*scale))
-    # Select a unique module instance path; never display another module's state by suffix.
-    modules=indexed(project["modules"]);paths=[]
-    def walk(mid,path,depth=0):
-        if depth>64:return
-        if mid==module:paths.append(path)
-        for i in modules[mid]["instances"]:
-            if i["kind"]=="module":walk(i["params"]["module"],path+"/"+i["id"],depth+1)
-    if values:walk(project["top_module"],project["top_module"])
-    prefix=paths[0] if len(paths)==1 else None
+    paths=instance_paths(project,module) if values or instance_path else []
+    if instance_path is not None and instance_path not in paths:raise ValueError("invalid module instance context")
+    prefix=instance_path or (paths[0] if len(paths)==1 else None)
     for n in sorted(m["nets"],key=lambda x:x["id"]):
         value=values.get(prefix+"/"+n["id"],"Z"*n["width"]) if prefix else "Z"*n["width"]
         color=xcol if "X" in value else zcol if "Z" in value else hi if "1" in value else lo
@@ -74,7 +68,9 @@ def scene(project,values=None,module=None,theme="dark",width=1280,height=720,cap
             label(*route["label"],n["id"]+" "+(value if len(value)<=16 else value[:8]+"..."),color,10)
     if g["diagnostics"]:
         s.text(max(30,width-285),55,f'{len(g["diagnostics"])} layout/routing warnings',xcol,12)
-    for iid,(x,y,w,h,inst) in boxes.items():
+    z=project["layout"].get(module,{}).get("z_order",[])
+    for iid in sorted(boxes,key=lambda k:(z.index(k)+1 if k in z else 0,k)):
+        x,y,w,h,inst=boxes[iid]
         px,py=xy(x,y);s.rect(px,py,w*scale,h*scale,panel,ink,max(1,1.4*scale))
         label(x+9,y+8,iid,ink,15);label(x+9,y+25,inst["kind"].upper(),hi,11)
         for p in g["pins"]:
@@ -137,10 +133,10 @@ def raster(scene):
             d.text((x,y),t,fill=col,font=fonts[size])
     return im
 
-def waveform(sim,signals=None,width=1280,height=720,theme="dark",start=0,end=None):
+def waveform(sim,signals=None,width=1280,height=720,theme="dark",start=0,end=None,cursor=None):
     bg,panel,ink,hi,lo,xcol,zcol=THEMES[theme]
-    end=sim.tick if end is None else end
-    if type(start) is not int or type(end) is not int or not 0<=start<=end<=sim.tick:raise ValueError("invalid trace window")
+    end=sim.last_settled_tick if end is None else end
+    if type(start) is not int or type(end) is not int or not 0<=start<=end<=sim.last_settled_tick:raise ValueError("invalid trace window")
     signals=signals or sorted(sim.design.aliases)[:12]
     if len(signals)>32:raise ValueError("maximum 32 displayed traces")
     s=Scene(width,height,bg,[]);s.text(25,20,"WAVEFORM  /  "+sim.design.config.get("tick_unit","ns"),ink,22)
@@ -169,6 +165,8 @@ def waveform(sim,signals=None,width=1280,height=720,theme="dark",start=0,end=Non
             a=segment(last,c.tick,v);b=y+5 if new=="1" else y+row*.65 if new=="0" else y+row*.35
             s.line(xp(c.tick),a,xp(c.tick),b,ink,1);last=c.tick;v=new
         segment(last,end,v)
+    if cursor is not None and type(cursor) is int and start<=cursor<=end:
+        x=xp(cursor);s.line(x,57,x,height-35,hi,2,True);s.text(min(x+5,width-100),height-31,f"t={cursor}",hi,12)
     return s
 
 def render_frame(project,sim,tick,**kwargs):

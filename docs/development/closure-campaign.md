@@ -7,7 +7,7 @@ Baseline: `fe498d90202a1ef891360c26fbd99bce44702954`, full CI 47085207246 (four 
 | 1 | A4/A5/B5 atomic delta publication, stable observation, CPU unknown-control stop | Regression plus existing delta and CPU interpreter oracles | IMPLEMENTED; execution pending |
 | 2 | A1–A3/B1–B4 strict input, vector, hierarchy and component semantics | Independent vector/state/memory oracles | IMPLEMENTED; execution pending |
 | 3 | C1–C5 canonical storage, diagnostic and interchange contracts | Reorder, rollback, CLI and import tests | IMPLEMENTED; execution pending |
-| 4 | D1–D5 interaction and editing, common geometry | Real browser workflows and graph-preservation tests | OPEN |
+| 4 | D1–D5 interaction and editing, common geometry | Real browser workflows and graph-preservation tests | IMPLEMENTED; browser coverage and visual verification pending |
 | 5 | E1–E5 visual/media and bundle contracts | Actual inspected rendered artifacts and deterministic cache/cancellation tests | OPEN |
 | 6 | F1–F5 complete acceptance, CI, packaging | Exact candidate matrix and gate ledger | OPEN |
 
@@ -18,3 +18,5 @@ Security scope: loopback application, safe declarative input; distributed/enterp
 Observed batch 1 core 47088348932 PASS; full 47088355621 FAIL at early_capture mutation source anchor drift (not a semantic regression). Batch 2 core 47088876381 PASS. Mutation checker now targets projected-vs-old D input in the staged kernel; unchanged assertion requirement still rejects syntax/import errors as kills. Reverify all dependent integration gates. Canonical serialization preserves authored default bench order and ordered camera/waypoint tracks; asset paths casefold collision checked.
 
 C core 47089427729 FAIL: old save/open regression detected normalized save vs unnormalized load. Repair normalizes v1 loads using the same canonical project serialization, preserving the original regression. D/E common geometry: bounded compressed-coordinate A* router reserves distinct-net segments, reports manual/search collisions, keeps junctions net-local, handles rotation, and adds dependency-layered layout. CPU layout positions changed without changing electrical graph. Browser and visual artifact acceptance pending.
+
+Geometry/canonical repair core 47090266068 passed. Studio closure adds selection, multi-node moves/rotation/z-order/group, shared routes and waypoints, auto-layout, instance contexts, input stimulus replay, examples packaged as data files, run summaries, cursor/navigation and selected exports, and one bounded asynchronous local export worker. UI verification still required. No real OmO runtime exposed; native orchestration only.

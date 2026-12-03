@@ -17,3 +17,9 @@ where = ["src"]
 
 [tool.setuptools.package-data]
 aethercircuit = ["web/*"]
+
+[tool.setuptools.data-files]
+"share/aethercircuit/examples/gates" = ["examples/gates/*.acircuit.json"]
+"share/aethercircuit/examples/arithmetic" = ["examples/arithmetic/*.acircuit.json"]
+"share/aethercircuit/examples/sequential" = ["examples/sequential/*.acircuit.json"]
+"share/aethercircuit/examples/cpu8" = ["examples/cpu8/*.acircuit.json"]

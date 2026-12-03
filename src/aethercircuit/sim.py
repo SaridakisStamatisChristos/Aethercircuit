@@ -62,6 +62,19 @@ class Simulator:
             self.seen_stim[key]=v; self.schedule(t,0,driver,v)
         self.queue_initial=True
 
+    def set_switch(self,driver,value,tick):
+        """Append an explicit future stimulus to the run, including reset/replay."""
+        if self.failure:raise self.failure
+        if self.cancelled or self.complete:raise ValueError('run is not active')
+        integer(tick,self.tick+1,self.design.config.get('max_tick',MAX_TICK),'stimulus tick')
+        if driver not in self.design.nodes or self.design.nodes[driver].kind!='switch':raise ValueError('not a switch')
+        slot=driver+'.out';v=Bits.parse(self.design.widths[self.driver_net[slot]],value);key=(tick,slot)
+        if key in self.seen_stim:
+            if self.seen_stim[key]!=v:raise ValueError('conflicting stimulus')
+            return
+        self.schedule(tick,0,slot,v);self.seen_stim[key]=v
+        self.stimuli+=({'tick':tick,'driver':driver,'value':v.text},)
+
     def schedule(self,t,d,driver,value):
         if t>MAX_TICK:self._fail("TIME_LIMIT","event beyond supported tick range")
         key=(t,d,driver)
@@ -241,6 +254,14 @@ class Simulator:
         a=bisect_left(keys,(start,0));b=bisect_right(keys,(end,100000))
         if limit is not None and b-a>limit:raise ValueError(f"trace window exceeds {limit} transitions; zoom in")
         return self.by_net[net][a:b]
+
+    def next_change(self,signal,tick,direction="next"):
+        net=self.design.aliases[signal];keys=self.trace_keys[net]
+        if direction=="next":i=bisect_right(keys,(tick,100000))
+        elif direction=="previous":i=bisect_left(keys,(tick,0))-1
+        else:raise ValueError("invalid transition direction")
+        if not 0<=i<len(keys) or keys[i][0]>self.last_settled_tick:return None
+        return asdict(self.by_net[net][i])
 
     def trace_data(self):
         return {"design_hash":self.design.hash,"tick_unit":self.design.config.get("tick_unit","ns"),
