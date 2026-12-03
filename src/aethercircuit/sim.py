@@ -104,7 +104,7 @@ class Simulator:
 
     def _cpu8_guard(self, projected, t):
         """Educational execution contract: observe wires, never execute instructions."""
-        if self.design.execution_contract != "cpu8-v1" or not self.initialized:
+        if self.design.execution_contract not in ("cpu8-v1","ac8-v2","ac16-v1") or not self.initialized:
             return
         top = self.design.top_module
         if self.design.aliases[top+"/clk"] not in projected:
@@ -117,6 +117,12 @@ class Simulator:
         after=read("clk")
         from .logic import possible_edge
         edge=possible_edge(before,after)
+        if self.design.execution_contract in ("ac8-v2","ac16-v1"):
+            if edge!="0":
+                from .cpu_extended import guard
+                try:guard(self.design,read,edge)
+                except ValueError as e:self._fail("CPU_UNKNOWN_CONTROL",str(e))
+            return
         if edge=="0" or read("rst").text=="1" or read("halted").text=="1":
             return
         status={k:read(k).number for k in ("pc","opcode","operand","z","valid","halted","active","write","rst")}

@@ -48,6 +48,8 @@ def main(argv=None):
     hd=sub.add_parser("interchange");hd.add_argument("action",choices=["import-verilog","export-verilog","import-logisim","export-netlist","import-netlist","dot","diff","compare-icarus","capabilities"]);hd.add_argument("source",nargs="?");hd.add_argument("--output");hd.add_argument("--top");hd.add_argument("--other");hd.add_argument("--overwrite",action="store_true");hd.add_argument("--acknowledge-layout-loss",action="store_true")
     aa=sub.add_parser("analog");aa.add_argument("job");aa.add_argument("--output");aa.add_argument("--plot");aa.add_argument("--signal");aa.add_argument("--quantity",default="voltage");aa.add_argument("--overwrite",action="store_true")
     vv=sub.add_parser("verify-video");vv.add_argument("video")
+    arch=sub.add_parser("assemble");arch.add_argument("source");arch.add_argument("--width",type=int,choices=[8,16],default=8);arch.add_argument("--output",required=True);arch.add_argument("--overwrite",action="store_true")
+    ax=sub.add_parser("cpu-run");ax.add_argument("project");ax.add_argument("--limit",type=int,default=256)
     cpu=sub.add_parser("cpu8-run");cpu.add_argument("project");cpu.add_argument("--limit",type=int,default=256)
     ex=sub.add_parser("examples");ex.add_argument("action",choices=["list"]);ex.add_argument("--root")
     args=p.parse_args(argv)
@@ -79,6 +81,10 @@ def main(argv=None):
             from .analog_cli import run_file
             result=run_file(args.job,args.output,args.plot,args.signal,args.quantity,args.overwrite)
             print(json.dumps(result,indent=2));return 0 if result["status"]=="SOLVED" else 3
+        if args.command=="assemble":
+            from .cpu_extended import from_assembly
+            result=from_assembly(Path(args.source).read_text(encoding="utf-8"),args.width)
+            save_project(args.output,result["project"],overwrite=args.overwrite);print(json.dumps(result["assembly"],indent=2));return 0
         if args.command=="verify-video":
             from .video import verify_render_manifest
             print(json.dumps(verify_render_manifest(args.video),indent=2));return 0
@@ -87,6 +93,9 @@ def main(argv=None):
         if args.command=="inspect":
             signal=args.signal if "/" in args.signal else project["top_module"]+"/"+args.signal
             print(json.dumps(inspect_net(design,signal),indent=2));return 0
+        if args.command=="cpu-run":
+            from .cpu_extended import retirements
+            print(json.dumps(list(retirements(project,args.limit)),indent=2));return 0
         if args.command=="cpu8-run":
             from .cpu8 import retirements
             print(json.dumps(list(retirements(project,args.limit)),indent=2));return 0

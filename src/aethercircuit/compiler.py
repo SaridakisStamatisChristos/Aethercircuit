@@ -176,6 +176,12 @@ def compile_design(p):
             alias=p['top_module']+'/'+name
             if alias not in aliases or widths[aliases[alias]]!=w:
                 raise ValueError(f'CPU8 execution contract missing signal {alias} width {w}')
+    if contract in ("ac8-v2","ac16-v1"):
+        w=8 if contract=="ac8-v2" else 16
+        required={"clk":1,"rst":1,"phase":1,"pc":8,"sp":9,"instruction":w+8,"rom_word":w+8,"opcode":4,"ra":2,"rb":2,"imm":w,"a":w,"b":w,"z":1,"halted":1,"active":1,"execute":1,"mem_write":1,"stack_write":1,"reg_write":1,"data_read":w,"stack_read":w,"retired":1,**{"r"+str(i):w for i in range(4)}}
+        for name,width in required.items():
+            alias=top+"/"+name
+            if alias not in aliases or widths[aliases[alias]]!=width:raise ValueError(f"extended CPU missing signal {alias}")
     return Design(_freeze(nodes),_freeze({k:widths[k] for k in sorted(set(aliases.values()))}),_freeze(aliases),
         _freeze({k:tuple(v) for k,v in drivers.items()}),_freeze({k:tuple(sorted(v)) for k,v in fanout.items()}),
         design_hash(p),_freeze(config),tuple(sorted(diag)),strongly_connected(deps),contract,top)

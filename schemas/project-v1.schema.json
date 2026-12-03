@@ -1972,6 +1972,8 @@
         "execution_contract": {
           "enum": [
             "cpu8-v1",
+            "ac8-v2",
+            "ac16-v1",
             null
           ]
         }
