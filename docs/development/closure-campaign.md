@@ -1,0 +1,16 @@
+# A–F closure campaign (R7)
+
+Baseline: `fe498d90202a1ef891360c26fbd99bce44702954`, full CI 47085207246 (four lanes passed). This campaign retains v1 semantics and does not start G–L.
+
+| Batch | Hard requirements | Evidence required | State |
+|---|---|---|---|
+| 1 | A4/A5/B5 atomic delta publication, stable observation, CPU unknown-control stop | Regression plus existing delta and CPU interpreter oracles | IMPLEMENTED; execution pending |
+| 2 | A1–A3/B1–B4 strict input, vector, hierarchy and component semantics | Independent vector/state/memory oracles | OPEN |
+| 3 | C1–C5 canonical storage, diagnostic and interchange contracts | Reorder, rollback, CLI and import tests | OPEN |
+| 4 | D1–D5 interaction and editing, common geometry | Real browser workflows and graph-preservation tests | OPEN |
+| 5 | E1–E5 visual/media and bundle contracts | Actual inspected rendered artifacts and deterministic cache/cancellation tests | OPEN |
+| 6 | F1–F5 complete acceptance, CI, packaging | Exact candidate matrix and gate ledger | OPEN |
+
+Decisions: no new simulation engine, no UI simulation, no schema version change for the optional allowlisted CPU8 execution-contract metadata. The marker is part of the design digest; the supervisor reads nets and stops, never computes instruction state. Atomic delta commit preflights resource limits; terminal failures retain previously committed state and explicitly report last settled time. A prior audit overstated ordinary step() behavior: it already settles remaining deltas; the concrete bug is clock-step missing a clock transition already consumed by a debug delta step. Regression tests target that failure.
+
+Security scope: loopback application, safe declarative input; distributed/enterprise controls not applicable. Owner license selection and merge authorization remain external gates.

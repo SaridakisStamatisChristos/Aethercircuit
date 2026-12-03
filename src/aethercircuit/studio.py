@@ -114,7 +114,7 @@ class Studio:
     def status(self):
         if not self.job:return None
         j=self.job;s=j["sim"]
-        return {"id":j["id"],"revision":j["revision"],"state":j["state"],"tick":s.tick,"until":j["until"],"events":s.events,"values":s.snapshot(),"diagnostics":s.diagnostics[-100:],"error":j["error"],"complete":s.complete}
+        return {"id":j["id"],"revision":j["revision"],"state":j["state"],"tick":s.tick,"until":j["until"],"events":s.events,"values":s.snapshot(),"diagnostics":s.diagnostics[-100:],"error":j["error"],"complete":s.complete,"settled":s.settled,"last_settled_tick":s.last_settled_tick}
 
     def action(self,id,action):
         if not self.job or id!=self.job["id"]:raise Conflict("STALE_JOB")

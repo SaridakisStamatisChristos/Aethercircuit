@@ -1985,5 +1985,8 @@
       ],
       "until": 55
     }
-  ]
+  ],
+  "metadata": {
+    "execution_contract": "cpu8-v1"
+  }
 }

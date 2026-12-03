@@ -37,3 +37,6 @@ Latest observed scoped success before final integration: [run 47084309747](https
 | F5 | BLOCKED | No accepted release until all mandatory gates close and owner selects license. Draft PR only. |
 
 G1–G5, H1–H5, I1–I5, J1–J5, K1–K5, L1–L5: PLANNED, not started. No merge or release authorization inferred.
+
+## Closure campaign
+Baseline full CI 47085207246 verified at fe498d90202a1ef891360c26fbd99bce44702954. See [closure campaign](../development/closure-campaign.md) for new changes and pending acceptance; earlier green evidence does not automatically transfer to closure commits.

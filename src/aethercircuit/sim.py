@@ -30,6 +30,7 @@ class Simulator:
         d=self.design; self.tick=0; self.delta=-1
         self.trace=[]; self.by_net=defaultdict(list); self.trace_keys=defaultdict(list); self.diagnostics=list(d.diagnostics); self.complete=False
         self.events=0; self.trace_bytes=0; self.cancelled=False; self.initialized=False; self.failure=None
+        self.last_settled_tick=-1
         self.values={k:Bits.fill(w,"Z") for k,w in d.widths.items()}
         self.driver_net={driver:net for net,ds in d.drivers.items() for driver in ds}
         self.driver_values={k:Bits.fill(d.widths[v],"Z") for k,v in self.driver_net.items()}
@@ -75,58 +76,105 @@ class Simulator:
         self.failure=SimulationError(code,self.tick,detail)
         raise self.failure
 
+    @property
+    def settled(self):
+        return self.failure is None and not self.cancelled and self.last_settled_tick == self.tick
+
+    def _cpu8_guard(self, projected, t):
+        """Educational execution contract: observe wires, never execute instructions."""
+        if self.design.execution_contract != "cpu8-v1" or not self.initialized:
+            return
+        top = next(k.rsplit("/",1)[0] for k in self.design.aliases if k.endswith("/clk") and k.count("/")==1)
+        def read(name):
+            net=self.design.aliases[top+"/"+name]
+            return projected.get(net,self.values[net])
+        clock=self.design.aliases[top+"/clk"]
+        before=self.values[clock]
+        after=read("clk")
+        from .logic import possible_edge
+        edge=possible_edge(before,after)
+        if edge=="0" or read("rst").text=="1" or read("halted").text=="1":
+            return
+        status={k:read(k).number for k in ("pc","opcode","operand","z","valid","halted","active","write","rst")}
+        if (edge!="1" or status["rst"]!=0 or status["halted"]!=0
+                or status["pc"] is None or status["opcode"] not in (*range(12),255)
+                or status["operand"] is None or status["valid"]!=1
+                or status["active"]!=1 or status["write"] not in (0,1)
+                or status["opcode"] in (10,11) and status["z"] is None):
+            self._fail("CPU_UNKNOWN_CONTROL",status)
+
     def _batch(self,t,d):
+        """Preflight every update before publishing a coherent delta.
+
+        Popped queue entries need not be restored on terminal failure; observable
+        drivers, nets, traces, state and previous clocks remain at the last
+        committed delta. No simulation continuation is allowed after failure.
+        """
         design=self.design
-        self.tick=t; self.delta=d
+        self.tick=t; self.delta=d; self.complete=False
         if self.cancelled: self._fail("CANCELLED","run cancelled")
         if d>=design.config.get("max_delta",256):
             self._fail("NON_CONVERGENT",{"scc":design.scc,"recent":[asdict(x) for x in self.trace[-16:]]})
-        affected=set(); changed=set(); batch=[]
+        batch={}
         while self.queue and self.queue[0][:2]==(t,d):
-            key=heapq.heappop(self.queue); v=self.pending.pop(key); driver=key[2]
-            batch.append((driver,v))
+            key=heapq.heappop(self.queue)
+            batch[key[2]]=self.pending.pop(key)
         if self.events+len(batch)>design.config.get("max_events",100000):
             self._fail("EVENT_LIMIT","driver update count exceeded")
-        self.events+=len(batch)
-        for driver,v in batch:
-            self.driver_values[driver]=v; affected.add(self.driver_net[driver])
-            node=driver.rsplit(".",1)[0]
-            n=design.nodes[node]
+        affected={self.driver_net[k] for k in batch}
+        projected={}; changes=[]; diagnostics=[]; scheduled={}
+        def stage(tick,delta,driver,value):
+            if tick>MAX_TICK:self._fail("TIME_LIMIT","event beyond supported tick range")
+            scheduled[tick,delta,driver]=value
+        for driver,v in batch.items():
+            n=design.nodes[driver.rsplit(".",1)[0]]
             if n.kind=="clock" and t>0:
                 dt=n.params.get("high" if v.text=="1" else "low",1)
                 if t+dt<=MAX_TICK:
-                    self.schedule(t+dt,0,driver,Bits("0" if v.text=="1" else "1"))
+                    stage(t+dt,0,driver,Bits("0" if v.text=="1" else "1"))
+        trace_bytes=self.trace_bytes
         for net in sorted(affected):
-            drivers=[self.driver_values[k] for k in design.drivers[net]]
+            drivers=[batch.get(k,self.driver_values[k]) for k in design.drivers[net]]
             val=resolve(design.widths[net],drivers); old=self.values[net]
             if any("0" in col and "1" in col for col in zip(*(x.text for x in drivers))):
-                self.diagnostics.append(("CONTENTION",t,d,net))
+                diagnostics.append(("CONTENTION",t,d,net))
             if val!=old:
-                self.values[net]=val; changed.add(net)
-                c=Change(t,d,net,old.text,val.text)
-                self.trace_bytes+=len(net.encode())+2*val.width+48
-                if self.trace_bytes>design.config.get("max_trace_bytes",32*1024*1024):
-                    self._fail("TRACE_LIMIT","trace byte budget")
-                self.trace.append(c); self.by_net[net].append(c); self.trace_keys[net].append((t,d))
-        impacted=set(design.nodes) if self.queue_initial else set().union(*(design.fanout.get(n,()) for n in changed))
-        self.queue_initial=False
-        updates={}
+                projected[net]=val
+                changes.append(Change(t,d,net,old.text,val.text))
+                trace_bytes+=len(net.encode())+2*val.width+48
+        if trace_bytes>design.config.get("max_trace_bytes",32*1024*1024):
+            self._fail("TRACE_LIMIT","trace byte budget")
+        self._cpu8_guard(projected,t)
+        impacted=set(design.nodes) if self.queue_initial else set().union(*(design.fanout.get(n,()) for n in projected))
+        updates={}; clocks={}; outputs={}
         for k in sorted(impacted):
             n=design.nodes[k]
-            inputs={pin:self.values[net] for pin,net in n.inputs.items()}
+            inputs={pin:projected.get(net,self.values[net]) for pin,net in n.inputs.items()}
             out,state,diag=evaluate(n.kind,n.params,inputs,self.states[k],self.previous.get(k,Bits("X")),self.initialized)
             updates[k]=state
-            if "clk" in inputs: self.previous[k]=inputs["clk"]
-            self.diagnostics.extend((code,t,d,k) for code in diag)
+            if "clk" in inputs: clocks[k]=inputs["clk"]
+            diagnostics.extend((code,t,d,k) for code in diag)
             for pin,v in out.items():
                 driver=k+"."+pin
-                # Compare against last *scheduled* output, not current driver:
-                # transport must retain a short pulse while its first edge is pending.
                 if self.last_output.get(driver)==v: continue
-                self.last_output[driver]=v
+                outputs[driver]=v
                 delay=n.params.get("delay",0)
-                self.schedule(t+delay,0 if delay else d+1,driver,v)
-        self.states.update(updates)
+                stage(t+delay,0 if delay else d+1,driver,v)
+        new_count=sum(key not in self.pending for key in scheduled)
+        if len(self.pending)+new_count>max(100000,design.config.get("max_events",100000)):
+            self._fail("QUEUE_LIMIT","pending event cap")
+        if len(self.diagnostics)+len(diagnostics)>max(100000,design.config.get("max_events",100000)):
+            self._fail("DIAGNOSTIC_LIMIT","diagnostic count cap")
+        # Commit phase: every resource and CPU guard above has passed.
+        self.driver_values.update(batch);self.values.update(projected)
+        self.states.update(updates);self.previous.update(clocks)
+        self.last_output.update(outputs);self.events+=len(batch)
+        self.trace_bytes=trace_bytes;self.queue_initial=False
+        self.diagnostics.extend(diagnostics)
+        for c in changes:
+            self.trace.append(c);self.by_net[c.signal].append(c);self.trace_keys[c.signal].append((t,d))
+        for (tick,delta,driver),value in scheduled.items():
+            self.schedule(tick,delta,driver,value)
 
     def step_delta(self):
         if self.failure:raise self.failure
@@ -137,6 +185,7 @@ class Simulator:
             self._batch(*self.queue[0][:2])
         else: return False
         if not self.queue or self.queue[0][0]!=self.tick:
+            self.last_settled_tick=self.tick
             if self.tick==0: self.initialized=True
         return True
 
@@ -156,7 +205,7 @@ class Simulator:
         while self.queue_initial or (self.queue and self.queue[0][0]<=until):
             self.step()
         if self.cancelled: self._fail("CANCELLED","run cancelled")
-        self.tick=until; self.complete=True
+        self.tick=until; self.last_settled_tick=until; self.complete=True
         return self
 
     def cancel(self):
@@ -167,8 +216,9 @@ class Simulator:
         clock_nets={n.outputs["out"] for n in self.design.nodes.values() if n.kind=="clock"}
         if not clock_nets:raise ValueError("no clock source")
         while self.queue_initial or self.queue and self.queue[0][0]<=until:
-            before={k:self.values[k] for k in clock_nets}; self.step()
-            if self.tick>0 and any(self.values[k]!=before[k] for k in clock_nets):return True
+            self.step()
+            # Include edges already committed by a preceding debug delta step.
+            if self.tick>0 and any(self.trace_keys[k] and self.trace_keys[k][-1][0]==self.tick for k in clock_nets):return True
         self.run(until);return False
 
     def snapshot(self):
@@ -177,6 +227,8 @@ class Simulator:
     def value_at(self,signal,tick,delta=None):
         net=self.design.aliases[signal]
         integer(tick,0,self.tick,"observed tick")
+        if delta is None and tick>self.last_settled_tick:
+            raise ValueError("stable observation unavailable before quiescence; supply a debug delta")
         if delta is not None:integer(delta,0,100000,"observed delta")
         i=bisect_right(self.trace_keys[net],(tick,100000 if delta is None else delta))
         return self.by_net[net][i-1].new if i else self.initial_values[net]
@@ -189,7 +241,7 @@ class Simulator:
 
     def trace_data(self):
         return {"design_hash":self.design.hash,"tick_unit":self.design.config.get("tick_unit","ns"),
-            "complete":self.complete,"until":self.tick,"initial":self.initial_values,"aliases":self.design.aliases,
+            "complete":self.complete,"settled":self.settled,"last_settled_tick":self.last_settled_tick,"until":self.tick,"initial":self.initial_values,"aliases":self.design.aliases,
             "execution_hash":digest({"config":self.design.config,"stimuli":sorted((t,driver,v.text) for (t,driver),v in self.seen_stim.items())}),
             "changes":[asdict(x) for x in self.trace],"diagnostics":self.diagnostics}
 

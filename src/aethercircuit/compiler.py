@@ -25,6 +25,7 @@ class Design:
     config:dict
     diagnostics:tuple
     scc:tuple
+    execution_contract:str|None=None
 
 def strongly_connected(graph):
     """Iterative Kosaraju: no Python recursion proportional to graph size."""
@@ -153,6 +154,13 @@ def compile_design(p):
     for v,d in sorted(drivers.items()):
         if len(d)>1: diag.append(("MULTIPLE_DRIVERS",v))
     deps={k:set().union(*(fanout[v] for v in n.outputs.values())) for k,n in nodes.items()}
+    contract=p.get('metadata',{}).get('execution_contract')
+    if contract=='cpu8-v1':
+        required={'clk':1,'rst':1,'pc':8,'opcode':8,'operand':8,'z':1,'valid':1,'halted':1,'active':1,'write':1}
+        for name,w in required.items():
+            alias=p['top_module']+'/'+name
+            if alias not in aliases or widths[aliases[alias]]!=w:
+                raise ValueError(f'CPU8 execution contract missing signal {alias} width {w}')
     return Design(nodes,{k:widths[k] for k in sorted(set(aliases.values()))},aliases,
         {k:tuple(v) for k,v in drivers.items()},{k:tuple(sorted(v)) for k,v in fanout.items()},
-        design_hash(p),config,tuple(sorted(diag)),strongly_connected(deps))
+        design_hash(p),config,tuple(sorted(diag)),strongly_connected(deps),contract)

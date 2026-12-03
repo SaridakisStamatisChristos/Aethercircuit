@@ -134,6 +134,8 @@ def validate_project(p):
         if not isinstance(groups,dict) or any(not isinstance(v,list) or any(k not in instances for k in v) for v in groups.values()):
             raise ValueError("invalid layout groups")
     if "metadata" in p and not isinstance(p["metadata"],dict):raise ValueError("metadata must be object")
+    if p.get("metadata",{}).get("execution_contract") not in (None,"cpu8-v1"):
+        raise ValueError("unsupported execution contract")
     if "assets" in p:
         for a in seq(p["assets"],128):
             keys(a,("path","sha256"))
@@ -197,4 +199,7 @@ def design_hash(p):
         mods.append({"id":m["id"],"ports":sorted(m["ports"],key=lambda x:x["id"]),
             "instances":sorted(m["instances"],key=lambda x:x["id"]),
             "nets":[{**n,"endpoints":sorted(n["endpoints"])} for n in sorted(m["nets"],key=lambda x:x["id"])]})
-    return digest({"schema_version":p["schema_version"],"top_module":p["top_module"],"modules":mods})
+    data={"schema_version":p["schema_version"],"top_module":p["top_module"],"modules":mods}
+    contract=p.get("metadata",{}).get("execution_contract")
+    if contract is not None:data["execution_contract"]=contract
+    return digest(data)
