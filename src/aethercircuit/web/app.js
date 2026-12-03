@@ -273,5 +273,18 @@ async function watchExport(id){
 }
 on("export-start",async()=>{const format=$("media-format").value,name=$("media-name").value;const e=await api("export-start",{revision:state.revision,options:{format,name,module:moduleId,instance_path:contextPath||undefined,theme:$("theme").value,width:Number($("media-width").value),height:Number($("media-height").value),frames:Number($("media-frames").value),fps:Number($("media-fps").value)}});exportId=e.id;await watchExport(e.id);});
 on("export-cancel",async()=>{if(exportId!==null)await api("export-cancel",{id:exportId});});
+async function installGenerated(next){
+ generation++;state=next;job=null;moduleId=state.project.top_module;contextPath=null;selected=null;selectedNodes.clear();firstPin=null;
+ await refresh();fit();status("Edited revision "+state.revision);
+}
+on("hdl-import",async()=>{
+ const result=await api("hdl-import",{revision:state.revision,source:$("hdl-source").value});
+ await installGenerated(result.state);$("hdl-result").textContent=JSON.stringify(result.source_map,null,2);
+});
+on("hdl-export",async()=>{
+ const result=await api("hdl-export",{revision:state.revision});
+ $("hdl-source").value=result.source;$("hdl-result").textContent=JSON.stringify({top:result.top,ports:result.ports,model:result.model},null,2);
+});
+on("expression-build",async()=>{const result=await api("expression",{revision:state.revision,expression:$("expression").value,variables:JSON.parse($("expression-vars").value)});await installGenerated(result);$("hdl-result").textContent="Editable synthesized circuit";});
 document.addEventListener("keydown",e=>{if(e.target.matches("input,textarea,select"))return;if(e.key==="Delete")remove().catch(error);if(e.key==="Escape"){placing=null;firstPin=null;selected=null;selectedNodes.clear();waypointMode=false;selectMode=false;$("select-mode").setAttribute("aria-pressed","false");draw();inspect();palette();}if(e.ctrlKey&&e.key==="z"){e.preventDefault();$("undo").click();}if(e.ctrlKey&&e.key==="y"){e.preventDefault();$("redo").click();}});
 (async()=>{state=await api("project");registry=await api("registry");const examples=await api("examples");$("examples").replaceChildren(...examples.map(x=>new Option(x.name,x.id)));moduleId=state.project.top_module;await refresh();status("Ready — local session");})().catch(error);

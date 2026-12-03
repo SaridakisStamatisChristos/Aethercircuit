@@ -9,6 +9,7 @@ from aethercircuit.interchange import export_netlist,import_netlist,dot,diff
 from aethercircuit.external import compare_icarus
 from aethercircuit.logisim_subset import import_logisim
 from aethercircuit.synthesis import synthesize
+from aethercircuit.model import canonical_project,project_hash
 
 HDL="""module inv(input wire [1:0] a, output wire [1:0] y);
 assign y = ~a;
@@ -52,7 +53,12 @@ class CampaignH(unittest.TestCase):
 
     def test_neutral_roundtrip_layout_diff(self):
         p=synthesize("a XOR b",{"a":1,"b":1})
-        self.assertEqual(import_netlist(export_netlist(p)),p)
+        restored=import_netlist(export_netlist(p))
+        self.assertEqual(canonical_project(restored),canonical_project(p))
+        self.assertEqual(project_hash(restored),project_hash(p))
+        self.assertEqual(restored["layout"],p["layout"])
+        for a,b in itertools.product("01",repeat=2):
+            self.assertEqual(eval_known(restored,{"a":a,"b":b},"out"),str(int(a!=b)))
         n=export_netlist(p);n["project"]["name"]="corrupt"
         with self.assertRaisesRegex(ValueError,"digest"):import_netlist(n)
         q=copy.deepcopy(p);q["layout"]["main"]["positions"]["g0"]=[12,34]

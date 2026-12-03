@@ -153,6 +153,17 @@ def main():
                 page.locator('[data-instance="a"][data-pin="out"]').click();page.locator('[data-instance="b"][data-pin="out"]').click()
                 expect(page.locator("#status")).to_contain_text("Edited revision "+str(rev+1))
                 assert len(state.project["modules"][0]["nets"])==3
+                # Import an actual structural module, synthesize, and undo.
+                page.get_by_text("HDL & synthesis",exact=True).click()
+                page.locator("#hdl-source").fill("module top(input a,output y); assign y=~a; endmodule")
+                revision=state.revision;page.locator("#hdl-import").click();expect(page.locator("#status")).to_contain_text("Edited revision "+str(revision+1))
+                assert state.project["top_module"]=="top"
+                expect(page.locator("#hdl-result")).to_contain_text("column")
+                page.locator("#hdl-export").click();expect(page.locator("#hdl-result")).to_contain_text("settled values")
+                page.locator("#expression-build").click();expect(page.locator("#status")).to_contain_text("Edited revision "+str(revision+2))
+                assert state.project["project_id"]=="expression"
+                page.locator("#undo").click();expect(page.locator("#revision")).to_have_text("rev "+str(revision+3))
+                assert state.project["top_module"]=="top"
                 assert not errors,errors
                 assert not external,external
                 browser.close()

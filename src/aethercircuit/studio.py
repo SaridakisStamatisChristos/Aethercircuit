@@ -273,6 +273,15 @@ def make_server(workspace,port=8765):
                 if not 0<size<=MAX_BYTES:raise ValueError("invalid body size")
                 b=loads(self.rfile.read(size).decode("utf-8"));p=urlparse(self.path).path
                 if p=="/api/v1/edit":data=state.edit(b["project"],b["revision"])
+                elif p=="/api/v1/hdl-import":
+                    from .hdl import import_verilog
+                    state._check(b["revision"]);result=import_verilog(b["source"],b.get("top"));data={"state":state.edit(result["project"],b["revision"]),"source_map":result["source_map"]}
+                elif p=="/api/v1/hdl-export":
+                    from .hdl import export_verilog
+                    state._check(b["revision"]);data=export_verilog(state.project)
+                elif p=="/api/v1/expression":
+                    from .synthesis import synthesize
+                    state._check(b["revision"]);data=state.edit(synthesize(b["expression"],b["variables"]),b["revision"])
                 elif p=="/api/v1/history":data=state.history(b["revision"],b.get("redo",False))
                 elif p=="/api/v1/new":data=state.new(b["revision"])
                 elif p=="/api/v1/recover":data=state.recover(b["revision"])
