@@ -65,7 +65,7 @@ class Simulator:
         if t>MAX_TICK:self._fail("TIME_LIMIT","event beyond supported tick range")
         key=(t,d,driver)
         if key not in self.pending:
-            if len(self.pending)>=self.design.config.get("max_events",100000):self._fail("QUEUE_LIMIT","pending event cap")
+            if len(self.pending)>=max(100000,self.design.config.get("max_events",100000)):self._fail("QUEUE_LIMIT","pending event cap")
             heapq.heappush(self.queue,key)
         self.pending[key]=value
 

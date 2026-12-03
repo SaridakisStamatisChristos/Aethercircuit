@@ -28,6 +28,7 @@ def main(argv=None):
     for name,formats in (("export",["svg","png"]),("waveform",["svg","png","vcd","csv","json"]),("render",["mp4"])):
         e=sub.add_parser(name);e.add_argument("project");e.add_argument("--format",choices=formats,default=formats[0]);e.add_argument("--output",required=True);e.add_argument("--until",type=int,default=None);e.add_argument("--bench");e.add_argument("--module");e.add_argument("--theme",choices=["dark","light","textbook","cinematic"],default="dark");e.add_argument("--width",type=int,default=1280);e.add_argument("--height",type=int,default=720);e.add_argument("--overwrite",action="store_true")
         if name=="render":e.add_argument("--fps",type=int,default=24);e.add_argument("--frames",type=int,default=48);e.add_argument("--presentation");e.add_argument("--audio")
+    cpu=sub.add_parser("cpu8-run");cpu.add_argument("project");cpu.add_argument("--limit",type=int,default=256)
     ex=sub.add_parser("examples");ex.add_argument("action",choices=["list"]);ex.add_argument("--root",default="examples")
     args=p.parse_args(argv)
     try:
@@ -39,6 +40,9 @@ def main(argv=None):
         if args.command=="examples":
             print("\n".join(str(x) for x in sorted(Path(args.root).rglob("*.acircuit.json"))));return 0
         project=load_project(args.project);design=compile_design(project)
+        if args.command=="cpu8-run":
+            from .cpu8 import retirements
+            print(json.dumps(list(retirements(project,args.limit)),indent=2));return 0
         if args.command=="validate":
             print(json.dumps({"design_hash":design.hash,"nodes":len(design.nodes),"diagnostics":design.diagnostics}));return 0
         if args.command=="truth-table":

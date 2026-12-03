@@ -1,0 +1,204 @@
+{
+  "schema_version": 1,
+  "project_id": "counter",
+  "name": "Four-bit synchronous counter",
+  "top_module": "main",
+  "modules": [
+    {
+      "id": "main",
+      "ports": [],
+      "instances": [
+        {
+          "id": "clock",
+          "kind": "clock",
+          "params": {
+            "high": 2,
+            "low": 2,
+            "initial": "0"
+          }
+        },
+        {
+          "id": "reset",
+          "kind": "switch",
+          "params": {
+            "initial": "1"
+          }
+        },
+        {
+          "id": "enable",
+          "kind": "constant",
+          "params": {
+            "initial": "1"
+          }
+        },
+        {
+          "id": "counter",
+          "kind": "counter",
+          "params": {
+            "width": 4,
+            "initial": "0000",
+            "reset_value": "0000"
+          }
+        },
+        {
+          "id": "display",
+          "kind": "probe",
+          "params": {
+            "width": 4
+          }
+        }
+      ],
+      "nets": [
+        {
+          "id": "clk",
+          "width": 1,
+          "endpoints": [
+            [
+              "clock",
+              "out"
+            ],
+            [
+              "counter",
+              "clk"
+            ]
+          ]
+        },
+        {
+          "id": "rst",
+          "width": 1,
+          "endpoints": [
+            [
+              "reset",
+              "out"
+            ],
+            [
+              "counter",
+              "reset"
+            ]
+          ]
+        },
+        {
+          "id": "en",
+          "width": 1,
+          "endpoints": [
+            [
+              "enable",
+              "out"
+            ],
+            [
+              "counter",
+              "en"
+            ]
+          ]
+        },
+        {
+          "id": "count",
+          "width": 4,
+          "endpoints": [
+            [
+              "counter",
+              "out"
+            ],
+            [
+              "display",
+              "in"
+            ]
+          ]
+        }
+      ]
+    }
+  ],
+  "layout": {
+    "main": {
+      "positions": {
+        "clock": [
+          20,
+          20
+        ],
+        "reset": [
+          20,
+          150
+        ],
+        "enable": [
+          20,
+          280
+        ],
+        "counter": [
+          320,
+          130
+        ],
+        "display": [
+          600,
+          130
+        ]
+      }
+    }
+  },
+  "simulation": {
+    "tick_unit": "ns"
+  },
+  "testbenches": [
+    {
+      "id": "count",
+      "stimuli": [
+        {
+          "tick": 1,
+          "driver": "main/reset",
+          "value": "0"
+        }
+      ],
+      "expect": [
+        {
+          "tick": 2,
+          "signal": "main/count",
+          "value": "0001"
+        },
+        {
+          "tick": 6,
+          "signal": "main/count",
+          "value": "0010"
+        },
+        {
+          "tick": 14,
+          "signal": "main/count",
+          "value": "0100"
+        },
+        {
+          "tick": 62,
+          "signal": "main/count",
+          "value": "0000"
+        }
+      ],
+      "until": 62
+    }
+  ],
+  "presentation": {
+    "camera": [
+      {
+        "frame": 0,
+        "x": 0,
+        "y": 0,
+        "zoom": 1
+      },
+      {
+        "frame": 47,
+        "x": 20,
+        "y": 10,
+        "zoom": 1.04,
+        "ease": "smooth"
+      }
+    ],
+    "captions": [
+      {
+        "start": 0,
+        "end": 24,
+        "text": "A rising edge increments the four-bit counter."
+      },
+      {
+        "start": 24,
+        "end": 48,
+        "text": "The count wraps modulo sixteen."
+      }
+    ]
+  }
+}
