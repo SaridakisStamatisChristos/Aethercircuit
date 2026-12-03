@@ -1959,7 +1959,15 @@
       }
     },
     "metadata": {
-      "type": "object"
+      "type": "object",
+      "properties": {
+        "execution_contract": {
+          "enum": [
+            "cpu8-v1",
+            null
+          ]
+        }
+      }
     },
     "assets": {
       "type": "array",

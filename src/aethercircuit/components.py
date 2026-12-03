@@ -126,7 +126,8 @@ def evaluate(kind,p,i,state=None,previous_clock=Bits("X"),monitor=True):
     elif kind=="split":
         out=a.slice(p.get("hi",w-1),p.get("lo",0))
     elif kind=="join":
-        out=concat(*i.values())
+        # Pins are a,b,... in declared MSB-first order, independent of mapping insertion.
+        out=concat(*(i[k] for k in sorted(i)))
     elif kind=="resize":
         out=a.resize(p.get("out_width",w),p.get("mode","zero"))
     elif kind=="increment":

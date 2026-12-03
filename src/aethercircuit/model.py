@@ -2,6 +2,7 @@
 import json
 import hashlib
 import re
+import math
 from pathlib import Path
 from .logic import integer
 from .components import ports
@@ -50,10 +51,29 @@ def _pairs(items):
 def _constant(v):
     raise ValueError(f"non-finite JSON value {v}")
 
+class ProjectFormatError(ValueError):
+    """Invalid declarative project input with a stable diagnostic category."""
+
+
+def _float(v):
+    n=float(v)
+    if not math.isfinite(n):raise ProjectFormatError('non-finite JSON number')
+    return n
+
+
 def loads(s):
-    if len(s.encode("utf-8"))>MAX_BYTES:
-        raise ValueError("project too large")
-    return json.loads(s,object_pairs_hook=_pairs,parse_constant=_constant)
+    if len(s.encode('utf-8'))>MAX_BYTES:raise ProjectFormatError('project too large')
+    try:
+        value=json.loads(s,object_pairs_hook=_pairs,parse_constant=_constant,parse_float=_float)
+    except (RecursionError,ValueError) as e:
+        raise ProjectFormatError(f'invalid JSON: {e}') from e
+    stack=[(value,0)]
+    while stack:
+        item,depth=stack.pop()
+        if depth>64:raise ProjectFormatError('JSON nesting exceeds 64')
+        if isinstance(item,dict):stack.extend((v,depth+1) for v in item.values())
+        elif isinstance(item,list):stack.extend((v,depth+1) for v in item)
+    return value
 
 def canonical(v):
     return json.dumps(v,sort_keys=True,separators=(",",":"),ensure_ascii=False,allow_nan=False).encode("utf-8")
@@ -63,7 +83,8 @@ def digest(v):
 
 def validate_project(p):
     keys(p,("schema_version","project_id","name","top_module","modules","layout","simulation","testbenches"),("metadata","presentation","assets"))
-    integer(p["schema_version"],1,1,"schema_version")
+    if type(p["schema_version"]) is not int or p["schema_version"]!=1:
+        raise ProjectFormatError(f"unsupported schema_version {p['schema_version']!r}; supported: 1")
     ident(p["project_id"]); ident(p["top_module"])
     if not isinstance(p["name"],str) or not 1<=len(p["name"])<=256:
         raise ValueError("invalid project name")
@@ -87,7 +108,9 @@ def validate_project(p):
                     if inst["params"]["module"] not in mods:
                         raise ValueError("unknown module")
                 else:
-                    ports(inst["kind"],inst["params"])
+                    try:ports(inst["kind"],inst["params"])
+                    except (ValueError,TypeError,KeyError) as e:
+                        raise ValueError(f"instance {inst['id']}: {e}") from e
             for net in indexed(m["nets"]).values():
                 keys(net,("id","width","endpoints"))
                 integer(net["width"],1,4096,"net width")
@@ -156,7 +179,9 @@ def validate_project(p):
                 integer(e["delta"],0,100000,"expect delta")
             if not isinstance(e["signal"],str) or not isinstance(e["value"],str):
                 raise ValueError("invalid expectation")
-    canonical(p)
+    try:
+        if len(canonical(p))>MAX_BYTES:raise ProjectFormatError("project too large")
+    except RecursionError as e:raise ProjectFormatError("project nesting exceeds supported depth") from e
     return p
 
 def expand_stimuli(events,until,limit=100000):

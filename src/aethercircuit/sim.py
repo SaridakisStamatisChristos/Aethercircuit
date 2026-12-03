@@ -84,7 +84,9 @@ class Simulator:
         """Educational execution contract: observe wires, never execute instructions."""
         if self.design.execution_contract != "cpu8-v1" or not self.initialized:
             return
-        top = next(k.rsplit("/",1)[0] for k in self.design.aliases if k.endswith("/clk") and k.count("/")==1)
+        top = self.design.top_module
+        if self.design.aliases[top+"/clk"] not in projected:
+            return
         def read(name):
             net=self.design.aliases[top+"/"+name]
             return projected.get(net,self.values[net])
@@ -241,8 +243,8 @@ class Simulator:
 
     def trace_data(self):
         return {"design_hash":self.design.hash,"tick_unit":self.design.config.get("tick_unit","ns"),
-            "complete":self.complete,"settled":self.settled,"last_settled_tick":self.last_settled_tick,"until":self.tick,"initial":self.initial_values,"aliases":self.design.aliases,
-            "execution_hash":digest({"config":self.design.config,"stimuli":sorted((t,driver,v.text) for (t,driver),v in self.seen_stim.items())}),
+            "complete":self.complete,"settled":self.settled,"last_settled_tick":self.last_settled_tick,"until":self.tick,"initial":self.initial_values,"aliases":dict(self.design.aliases),
+            "execution_hash":digest({"config":dict(self.design.config),"stimuli":sorted((t,driver,v.text) for (t,driver),v in self.seen_stim.items())}),
             "changes":[asdict(x) for x in self.trace],"diagnostics":self.diagnostics}
 
     def trace_hash(self):

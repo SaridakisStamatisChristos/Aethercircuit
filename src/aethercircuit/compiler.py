@@ -26,6 +26,7 @@ class Design:
     diagnostics:tuple
     scc:tuple
     execution_contract:str|None=None
+    top_module:str='main'
 
 def strongly_connected(graph):
     """Iterative Kosaraju: no Python recursion proportional to graph size."""
@@ -53,6 +54,12 @@ def strongly_connected(graph):
                 if u not in seen: seen.add(u); stack.append(u)
         if len(group)>1 or root in graph[root]: result.append(tuple(sorted(group)))
     return tuple(sorted(result))
+
+def _freeze(value):
+    if isinstance(value,dict):return MappingProxyType({k:_freeze(v) for k,v in value.items()})
+    if isinstance(value,list):return tuple(_freeze(v) for v in value)
+    return value
+
 
 def compile_design(p):
     validate_project(p)
@@ -141,14 +148,22 @@ def compile_design(p):
                     if cells>config.get("max_cells",1000000): raise ValueError("memory cell cap")
                 raw[ip]=Node(ip,i["kind"],deepcopy(i["params"]),ins,outs)
         return external
-    elaborate(p["top_module"],p["top_module"],0)
+    top=p["top_module"]
+    external=elaborate(top,top,0)
+    # Top-level named input ports are ordinary external driver slots, default Z.
+    # A boundary alias exists even when the port is intentionally unconnected.
+    for pin,spec in sorted(indexed(mods[top]["ports"]).items()):
+        name=net(top+"/@"+pin,spec["width"])
+        if external[pin] is not None:union(name,external[pin])
+        if spec["direction"] in ("in","inout"):
+            raw[name]=Node(name,"switch",{"width":spec["width"],"initial":"Z"*spec["width"]},{},{"out":name})
     # Canonical representative can never depend on input ordering.
     aliases={k:find(k) for k in sorted(widths)}
     nodes={}; drivers=defaultdict(list); fanout=defaultdict(set)
     for k,n in sorted(raw.items()):
         ins={pin:aliases[v] for pin,v in n.inputs.items()}
         outs={pin:aliases[v] for pin,v in n.outputs.items()}
-        nodes[k]=Node(k,n.kind,n.params,ins,outs)
+        nodes[k]=Node(k,n.kind,_freeze(n.params),_freeze(ins),_freeze(outs))
         for pin,v in outs.items(): drivers[v].append(k+"."+pin)
         for v in ins.values(): fanout[v].add(k)
     for v,d in sorted(drivers.items()):
@@ -161,6 +176,6 @@ def compile_design(p):
             alias=p['top_module']+'/'+name
             if alias not in aliases or widths[aliases[alias]]!=w:
                 raise ValueError(f'CPU8 execution contract missing signal {alias} width {w}')
-    return Design(nodes,{k:widths[k] for k in sorted(set(aliases.values()))},aliases,
-        {k:tuple(v) for k,v in drivers.items()},{k:tuple(sorted(v)) for k,v in fanout.items()},
-        design_hash(p),config,tuple(sorted(diag)),strongly_connected(deps),contract)
+    return Design(_freeze(nodes),_freeze({k:widths[k] for k in sorted(set(aliases.values()))}),_freeze(aliases),
+        _freeze({k:tuple(v) for k,v in drivers.items()}),_freeze({k:tuple(sorted(v)) for k,v in fanout.items()}),
+        design_hash(p),_freeze(config),tuple(sorted(diag)),strongly_connected(deps),contract,top)

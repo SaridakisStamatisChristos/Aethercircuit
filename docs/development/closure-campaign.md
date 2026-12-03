@@ -5,7 +5,7 @@ Baseline: `fe498d90202a1ef891360c26fbd99bce44702954`, full CI 47085207246 (four 
 | Batch | Hard requirements | Evidence required | State |
 |---|---|---|---|
 | 1 | A4/A5/B5 atomic delta publication, stable observation, CPU unknown-control stop | Regression plus existing delta and CPU interpreter oracles | IMPLEMENTED; execution pending |
-| 2 | A1–A3/B1–B4 strict input, vector, hierarchy and component semantics | Independent vector/state/memory oracles | OPEN |
+| 2 | A1–A3/B1–B4 strict input, vector, hierarchy and component semantics | Independent vector/state/memory oracles | IMPLEMENTED; execution pending |
 | 3 | C1–C5 canonical storage, diagnostic and interchange contracts | Reorder, rollback, CLI and import tests | OPEN |
 | 4 | D1–D5 interaction and editing, common geometry | Real browser workflows and graph-preservation tests | OPEN |
 | 5 | E1–E5 visual/media and bundle contracts | Actual inspected rendered artifacts and deterministic cache/cancellation tests | OPEN |
