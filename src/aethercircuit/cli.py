@@ -40,12 +40,12 @@ def main(argv=None):
     s=sub.add_parser("simulate");s.add_argument("project");s.add_argument("--until",type=int,required=True);s.add_argument("--trace");s.add_argument("--bench")
     t=sub.add_parser("test");t.add_argument("project");t.add_argument("--bench",required=True)
     tt=sub.add_parser("truth-table");tt.add_argument("project");tt.add_argument("--inputs",required=True);tt.add_argument("--outputs",required=True);tt.add_argument("--until",type=int,default=0)
-    for name,formats in (("export",["svg","png"]),("waveform",["svg","png","vcd","csv","json"]),("render",["mp4"])):
-        e=sub.add_parser(name);e.add_argument("project");e.add_argument("--format",choices=formats,default=formats[0]);e.add_argument("--output",required=True);e.add_argument("--until",type=int,default=None);e.add_argument("--bench");e.add_argument("--module");e.add_argument("--theme",choices=["dark","light","textbook","cinematic"],default="dark");e.add_argument("--width",type=int,default=1280);e.add_argument("--height",type=int,default=720);e.add_argument("--overwrite",action="store_true")
+    for name,formats in (("export",["svg","png","scene-bundle"]),("waveform",["svg","png","vcd","csv","json"]),("render",["mp4"])):
+        e=sub.add_parser(name);e.add_argument("project");e.add_argument("--format",choices=formats,default=formats[0]);e.add_argument("--output",required=True);e.add_argument("--until",type=int,default=None);e.add_argument("--bench");e.add_argument("--module");e.add_argument("--instance-path");e.add_argument("--theme",choices=["dark","light","textbook","cinematic"],default="dark");e.add_argument("--width",type=int,default=1280);e.add_argument("--height",type=int,default=720);e.add_argument("--overwrite",action="store_true")
         if name=="waveform":e.add_argument("--signals",help="comma-separated qualified signal names")
         if name=="render":e.add_argument("--fps",type=int,default=24);e.add_argument("--frames",type=int,default=48);e.add_argument("--presentation");e.add_argument("--audio")
     cpu=sub.add_parser("cpu8-run");cpu.add_argument("project");cpu.add_argument("--limit",type=int,default=256)
-    ex=sub.add_parser("examples");ex.add_argument("action",choices=["list"]);ex.add_argument("--root",default="examples")
+    ex=sub.add_parser("examples");ex.add_argument("action",choices=["list"]);ex.add_argument("--root")
     args=p.parse_args(argv)
     try:
         if args.command=="doctor":
@@ -54,7 +54,9 @@ def main(argv=None):
             from .studio import serve
             serve(args.workspace,args.port);return 0
         if args.command=="examples":
-            print("\n".join(str(x) for x in sorted(Path(args.root).rglob("*.acircuit.json"))));return 0
+            from .examples import example_root
+            root=Path(args.root) if args.root else example_root()
+            print("\n".join(str(x) for x in sorted(root.rglob("*.acircuit.json"))));return 0
         if args.command=="bundle":
             if args.action=="export":export_bundle(load_project(args.project),args.output,args.workspace,args.overwrite);print(args.output)
             elif args.action=="import":print(import_bundle(args.bundle,args.workspace,args.name))
@@ -91,14 +93,17 @@ def main(argv=None):
             from .video import render_video
             if args.presentation not in (None,"lesson"):
                 raise ValueError("only the default lesson presentation is implemented")
-            result=render_video(project,sim,output,fps=args.fps,frames=args.frames,width=args.width,height=args.height,theme=args.theme,module=args.module,overwrite=args.overwrite,audio=args.audio)
+            result=render_video(project,sim,output,fps=args.fps,frames=args.frames,width=args.width,height=args.height,theme=args.theme,module=args.module,instance_path=args.instance_path,overwrite=args.overwrite,audio=args.audio)
             print(json.dumps(result,indent=2));return 0
+        if args.format=="scene-bundle":
+            from .scene_bundle import export_scene_bundle
+            export_scene_bundle(project,sim,output,module=args.module,instance_path=args.instance_path,width=args.width,height=args.height,theme=args.theme,overwrite=args.overwrite);print(str(output));return 0
         signals=args.signals.split(",") if getattr(args,"signals",None) else None
         if args.format in ("json","csv","vcd"):
             data=export_trace(sim,args.format,signals).encode()
         else:
             import io
-            pic=waveform(sim,signals,width=args.width,height=args.height,theme=args.theme) if args.command=="waveform" else render_frame(project,sim,until,module=args.module,width=args.width,height=args.height,theme=args.theme)
+            pic=waveform(sim,signals,width=args.width,height=args.height,theme=args.theme) if args.command=="waveform" else render_frame(project,sim,until,module=args.module,instance_path=args.instance_path,width=args.width,height=args.height,theme=args.theme)
             if args.format=="svg":data=svg(pic).encode()
             else:
                 buf=io.BytesIO();raster(pic).save(buf,format="PNG");data=buf.getvalue()

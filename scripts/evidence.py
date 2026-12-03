@@ -41,12 +41,11 @@ for path in sorted(Path("examples").rglob("*.acircuit.json")):
                 sheet.save(out/f"four-state-contact-{h}.png")
         if name=="half-adder-demo":
             # 120 completed frames must be retained after cancellation of the next chunk.
-            calls=[0]
-            def cancel():
-                calls[0]+=1
-                return calls[0]>120
+            completed=[0]
+            def cancel():return completed[0]>=120
+            def progress(n,total):completed[0]=n
             target=out/"resume.mp4"
-            try:render_video(p,sim,target,frames=121,width=320,height=240,cancel=cancel)
+            try:render_video(p,sim,target,frames=121,width=320,height=240,cancel=cancel,progress=progress)
             except RuntimeError as e:assert str(e)=="CANCELLED"
             else:raise AssertionError("cancel did not interrupt")
             assert not target.exists()
@@ -55,11 +54,21 @@ for path in sorted(Path("examples").rglob("*.acircuit.json")):
             result=render_video(p,sim,target,frames=121,width=320,height=240)
             assert int(result["stream"]["nb_read_frames"])==121
             assert hashlib.sha256(chunk.read_bytes()).hexdigest()==original
+            assert result["reused_chunks"]==1
+            chunk.write_bytes(b"corrupted cached video")
+            repaired=render_video(p,sim,out/"repaired.mp4",frames=121,width=320,height=240)
+            assert repaired["reused_chunks"]==1 and int(repaired["stream"]["nb_read_frames"])==121
             # A changed project with identical export settings must use a different cache.
             small=out/"cache-original.mp4";changed=out/"cache-changed.mp4"
             render_video(p,sim,small,frames=4,width=320,height=240)
             before=set(out.glob(".aether-video-*"));q=deepcopy(p);q["name"]="Changed presentation"
             render_video(q,sim,changed,frames=4,width=320,height=240)
             assert len(set(out.glob(".aether-video-*"))-before)==1
+            import wave,struct
+            audio=out/"lesson-audio.wav"
+            with wave.open(str(audio),"wb") as w:
+                w.setnchannels(1);w.setsampwidth(2);w.setframerate(16000);w.writeframes(struct.pack("<h",0)*1600)
+            av=render_video(p,sim,out/"audio-lesson.mp4",frames=12,width=320,height=240,audio=audio)
+            assert av["audio_stream"]["codec_name"]=="aac"
 (out/"examples.json").write_text(json.dumps(report,indent=2),encoding="utf-8")
 print(json.dumps(report,indent=2))

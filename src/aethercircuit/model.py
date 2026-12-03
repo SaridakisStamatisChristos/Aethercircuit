@@ -175,6 +175,8 @@ def validate_project(p):
     if "presentation" in p:
         from .presentation import validate_presentation
         validate_presentation(p["presentation"])
+        nets={m["id"]+"/"+n["id"] for m in p["modules"] for n in m["nets"]}
+        if any(k["net"] not in nets for track in ("highlights","labels") for k in p["presentation"].get(track,[])):raise ValueError("presentation references unknown net")
     for b in indexed(p["testbenches"]).values():
         keys(b,("id","stimuli","expect","until"),("seed",))
         integer(b["until"],0,MAX_TICK,"until")

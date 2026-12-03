@@ -26,3 +26,14 @@ class RenderTests(unittest.TestCase):
         self.assertEqual(sample(p,5),({"x":10.0,"y":-5.0,"zoom":1.5},"Signal changes"))
         self.assertEqual(sample(p,10),({"x":20.0,"y":-10.0,"zoom":2.0},""))
         self.assertIn("00:00:00,400",srt(p,25))
+
+class PresentationClosure(unittest.TestCase):
+    def test_seek_tracks_and_endpoints(self):
+        from aethercircuit.presentation import sample_tracks,sample_tick,validate_presentation
+        p={"highlights":[{"start":2,"end":5,"net":"main/n"}],"labels":[{"frame":1,"net":"main/n","visible":False},{"frame":4,"net":"main/n","visible":True}],"titles":[{"start":0,"end":2,"text":"Lesson"}]}
+        validate_presentation(p)
+        first=[sample_tracks(p,k) for k in range(6)]
+        self.assertEqual(first,[sample_tracks(p,k) for k in reversed(range(6))][::-1])
+        self.assertEqual(first[2]["highlights"],["main/n"])
+        self.assertFalse(first[3]["labels"]["main/n"]);self.assertTrue(first[4]["labels"]["main/n"])
+        self.assertEqual([sample_tick(k,7,10) for k in range(7)],[0,1,3,5,6,8,10])
