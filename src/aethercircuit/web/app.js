@@ -115,7 +115,7 @@ async function connect(pin){
  if(a.width!==b.width){draw();throw new Error("Pin widths differ");}
  await change((p,m)=>{
    const na=netFor(m,a.instance,a.pin),nb=netFor(m,b.instance,b.pin);
-   if(na&&nb&&na!==nb){if(!confirm("Join these two logical nets?"))return false;na.endpoints.push(...nb.endpoints);m.nets=m.nets.filter(n=>n!==nb);if(p.layout[moduleId]?.routes)delete p.layout[moduleId].routes[nb.id];selected={kind:"net",id:na.id};}
+   if(na&&nb&&na!==nb){if(!confirm("Join these two logical nets?")){status("Net join cancelled");return false;}na.endpoints.push(...nb.endpoints);m.nets=m.nets.filter(n=>n!==nb);if(p.layout[moduleId]?.routes)delete p.layout[moduleId].routes[nb.id];selected={kind:"net",id:na.id};}
    else if(na||nb){const n=na||nb,x=na?b:a;if(!n.endpoints.some(e=>e[0]===x.instance&&e[1]===x.pin))n.endpoints.push([x.instance,x.pin]);selected={kind:"net",id:n.id};}
    else{const id=newId("net",m);m.nets.push({id,width:a.width,endpoints:[[a.instance,a.pin],[b.instance,b.pin]]});selected={kind:"net",id};}
    selectedNodes.clear();

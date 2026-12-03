@@ -130,6 +130,8 @@ def main():
                 assert (Path(tmp)/"counter-closure.acircuit.json").is_file()
                 # Selected-signal download is a real browser action.
                 page.locator("#run").click();expect(page.locator("#status")).to_contain_text("done ·")
+                page.get_by_text("Signals & bus bits",exact=True).click()
+                expect(page.locator("#wave-signals")).to_be_visible()
                 page.locator("#wave-signals").select_option("main/count")
                 page.locator("#trace-format").select_option("json")
                 with page.expect_download() as downloaded:page.locator("#export-trace").click()
@@ -143,6 +145,7 @@ def main():
                 page.on("dialog",reject_dialog)
                 rev=state.revision
                 page.locator('[data-instance="a"][data-pin="out"]').click();page.locator('[data-instance="b"][data-pin="out"]').click()
+                expect(page.locator("#status")).to_have_text("Net join cancelled")
                 assert state.revision==rev and len(state.project["modules"][0]["nets"])==4
                 # Replace dismissal handler with approval for the next join.
                 page.remove_listener("dialog",reject_dialog)
