@@ -60,6 +60,8 @@ def ports(kind,p):
         allowed.add("bits")
         n=integer(p.get("bits",2),1,8,"bits")
         result=io({"a":n if kind=="decoder" else 1<<n},{"out":1<<n if kind=="decoder" else n,"valid":1})
+    elif kind=="zero_detect":
+        result=io({"a":w},{"out":1})
     elif kind=="compare":
         result=io({"a":w,"b":w},{"eq":1,"lt":1,"gt":1})
     elif kind in ("add","sub","full_adder","half_adder"):
@@ -94,7 +96,7 @@ def ports(kind,p):
         raise ValueError(f"{kind}: unknown params {sorted(set(p)-allowed)}")
     return result
 
-KINDS=("switch","constant","clock","probe","led","not","buf","wire","and","or","xor","nand","nor","xnor","mux","tri","split","join","resize","decoder","encoder","compare","half_adder","full_adder","add","sub","increment","shl","shr","alu","dff","register","counter","latch","ram","rom")
+KINDS=("switch","constant","clock","probe","led","not","buf","wire","and","or","xor","nand","nor","xnor","mux","tri","split","join","resize","decoder","encoder","compare","zero_detect","half_adder","full_adder","add","sub","increment","shl","shr","alu","dff","register","counter","latch","ram","rom")
 STATEFUL={"dff","register","counter","latch","ram","rom"}
 SOURCES={"switch","constant","clock"}
 
@@ -141,6 +143,8 @@ def evaluate(kind,p,i,state=None,previous_clock=Bits("X"),monitor=True):
             else:
                 valid=Bits("0"); diagnostics.append("INVALID_ENCODER")
         return {"out":out,"valid":valid},state,diagnostics
+    elif kind=="zero_detect":
+        out=zero_flag(a)
     elif kind=="compare":
         return {k:Bits(str(int(f(a.number,b.number)))) if a.known and b.known else Bits("X") for k,f in (("eq",lambda x,y:x==y),("lt",lambda x,y:x<y),("gt",lambda x,y:x>y))},state,diagnostics
     elif kind in ("shl","shr"):

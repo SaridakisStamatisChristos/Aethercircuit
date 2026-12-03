@@ -7,7 +7,7 @@ name = "aethercircuit"
 version = "0.1.0"
 description = "Deterministic four-state digital electronics laboratory"
 requires-python = ">=3.11"
-dependencies = []
+dependencies = ["Pillow==11.3.0"]
 
 [project.scripts]
 aethercircuit = "aethercircuit.cli:main"

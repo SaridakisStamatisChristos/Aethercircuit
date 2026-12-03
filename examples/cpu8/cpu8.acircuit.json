@@ -764,7 +764,7 @@
         },
         {
           "id": "zreduce",
-          "kind": "compare",
+          "kind": "zero_detect",
           "params": {
             "width": 8
           }
@@ -971,10 +971,6 @@
             [
               "zero8",
               "out"
-            ],
-            [
-              "zreduce",
-              "b"
             ]
           ]
         },
@@ -1574,31 +1570,11 @@
           "endpoints": [
             [
               "zreduce",
-              "eq"
+              "out"
             ],
             [
               "znext",
               "b"
-            ]
-          ]
-        },
-        {
-          "id": "zlt",
-          "width": 1,
-          "endpoints": [
-            [
-              "zreduce",
-              "lt"
-            ]
-          ]
-        },
-        {
-          "id": "zgt",
-          "width": 1,
-          "endpoints": [
-            [
-              "zreduce",
-              "gt"
             ]
           ]
         },

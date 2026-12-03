@@ -47,7 +47,7 @@ def truth_table(design,inputs,outputs,until=0,max_bits=12):
     for row in itertools.product(*(range(1<<w) for w in widths)):
         stimulus=[{"tick":0,"driver":x,"value":Bits.unsigned(w,v).text} for x,w,v in zip(inputs,widths,row)]
         sim=Simulator(design,stimulus).run(until)
-        if any(t<=until for t,_,_ in sim.queue):
+        if sim.queue:
             raise ValueError("truth table failed to settle")
         yield {"inputs":{s["driver"]:s["value"] for s in stimulus},"outputs":{o:sim.value_at(o,until) for o in outputs}}
 
