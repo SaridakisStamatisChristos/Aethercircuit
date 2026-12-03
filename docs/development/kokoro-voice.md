@@ -5,3 +5,6 @@ Source migration: owner requested the existing fork. Pin https://github.com/Sari
 
 
 Fork acceptance 47127291385: both runners resolved the requested fork commit and installed package 0.6.1. Both completed the preceding synthesis/cache checks but failed because two references to the old WAV filename survived the first sidecar repair. Use single explicit narration_path and video_path throughout the acceptance script, with a non-collision assertion; no audio or manifest assertions removed. Re-run exact-head required. Future roadmap added at FUTURE_DEVELOPMENT.md.
+
+
+Final exact candidate `a1f19e1`: 47131008178 PASS 2/2 real voice lanes; 47131008234 scoped PASS (109 tests); 47131023691 integration PASS 4/4. The verified tree was merged at `674ee2b`. This closes the real local voice gate within tested English CPU configurations. Model assets remain upstream checksum-pinned; no broader language or hardware guarantee.
