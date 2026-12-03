@@ -164,6 +164,11 @@ def main():
                 assert state.project["project_id"]=="expression"
                 page.locator("#undo").click();expect(page.locator("#revision")).to_have_text("rev "+str(revision+3))
                 assert state.project["top_module"]=="top"
+                page.get_by_text("Analog laboratory",exact=True).click()
+                page.locator("#analog-example").click();revision=state.revision
+                page.locator("#analog-run").click();expect(page.locator("#analog-result")).to_contain_text("SOLVED")
+                expect(page.locator("#analog-plot")).to_be_visible();expect(page.locator("#analog-diagram")).to_be_visible()
+                assert state.revision==revision
                 assert not errors,errors
                 assert not external,external
                 browser.close()

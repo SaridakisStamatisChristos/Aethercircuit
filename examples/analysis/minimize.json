@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "kind": "minimize",
+  "variables": [
+    "a",
+    "b",
+    "c"
+  ],
+  "minterms": [
+    3,
+    5,
+    6,
+    7
+  ]
+}

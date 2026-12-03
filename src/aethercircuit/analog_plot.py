@@ -40,3 +40,52 @@ def plot(result,signal=None,*,quantity="voltage",width=1280,height=720,theme="da
         previous=point
     s.text(width/2-70,height-35,xlabel,ink,14);s.text(l,t-25,ylabel+(" / "+signal if signal else ""),lo,14)
     return s
+
+
+def schematic(project,*,width=1280,height=720,theme="dark"):
+    """Net-labeled branch schematic. Labels, not accidental crossings, define nodes."""
+    from .analog import validate
+    from .render import fit_text
+    validate(project)
+    if type(width) is not int or type(height) is not int or not 640<=width<=3840 or not 480<=height<=2160:raise ValueError("schematic dimensions")
+    if theme not in THEMES:raise ValueError("theme")
+    bg,panel,ink,hi,lo,xcol,zcol=THEMES[theme]
+    s=Scene(width,height,bg,[])
+    s.text(28,20,fit_text(project["name"],width-56,24),ink,24)
+    s.text(28,52,"ANALOG SCHEMATIC / identical terminal labels denote one electrical node",hi,14)
+    components=sorted(project["components"],key=lambda c:c["id"])
+    if len(components)>24:raise ValueError("schematic page cap; use smaller subnetwork")
+    cols=2 if len(components)>8 and width>=1000 else 1
+    rows=(len(components)+cols-1)//cols
+    rh=(height-110)/max(1,rows);cw=(width-50)/cols
+    if rh<48:raise ValueError("increase schematic height for legible rows")
+    for j,c in enumerate(components):
+        col=j//max(1,rows);row=j%max(1,rows);x=25+col*cw;y=85+row*rh
+        s.rect(x,y,cw-12,rh-5,panel,panel,0)
+        left=x+100;right=x+cw-112;mid=(left+right)/2;cy=y+rh*.62
+        s.text(x+12,y+5,fit_text(c["id"]+"  "+c["kind"]+"  "+format(c.get("value",c.get("dc",c.get("is",0))),".5g"),cw-35,14),ink,14)
+        s.text(x+12,cy-7,fit_text(c["p"],82,12),hi,12);s.text(right+12,cy-7,fit_text(c["n"],82,12),hi,12)
+        s.circle(left,cy,3,hi);s.circle(right,cy,3,hi)
+        s.line(left,cy,mid-30,cy,lo,2);s.line(mid+30,cy,right,cy,lo,2)
+        k=c["kind"]
+        if k=="R":
+            pts=[(mid-30,cy)]+[(mid-24+i*8,cy+(7 if i%2 else -7)) for i in range(7)]+[(mid+30,cy)]
+            for a,b in zip(pts,pts[1:]):s.line(*a,*b,ink,2)
+        elif k=="C":
+            s.line(mid-30,cy,mid-6,cy,ink);s.line(mid+6,cy,mid+30,cy,ink)
+            s.line(mid-6,cy-12,mid-6,cy+12,ink,2);s.line(mid+6,cy-12,mid+6,cy+12,ink,2)
+        elif k=="L":
+            for j in range(4):
+                pts=[(mid-30+j*15+7.5*(1-math.cos(a*math.pi/8)),cy-10*math.sin(a*math.pi/8)) for a in range(9)]
+                for a,b in zip(pts,pts[1:]):s.line(*a,*b,ink,2)
+        elif k in ("V","I"):
+            s.line(mid-30,cy,mid-15,cy,ink);s.line(mid+15,cy,mid+30,cy,ink);s.ring(mid,cy,15,ink)
+            if k=="V":s.text(mid-10,cy-9,"+",ink,13);s.text(mid+4,cy-9,"-",ink,13)
+            else:
+                s.line(mid-8,cy,mid+8,cy,ink);s.line(mid+8,cy,mid+3,cy-4,ink);s.line(mid+8,cy,mid+3,cy+4,ink)
+        elif k=="D":
+            s.line(mid-30,cy,mid-10,cy,ink);s.line(mid+10,cy,mid+30,cy,ink)
+            s.line(mid-10,cy-10,mid+10,cy,ink);s.line(mid+10,cy,mid-10,cy+10,ink)
+            s.line(mid-10,cy-10,mid-10,cy+10,ink);s.line(mid+10,cy-12,mid+10,cy+12,ink,2)
+    s.text(28,height-18,"SI units / p-to-n current convention / ground node 0",ink,11)
+    return s

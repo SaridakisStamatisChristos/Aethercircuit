@@ -286,5 +286,14 @@ on("hdl-export",async()=>{
  $("hdl-source").value=result.source;$("hdl-result").textContent=JSON.stringify({top:result.top,ports:result.ports,model:result.model},null,2);
 });
 on("expression-build",async()=>{const result=await api("expression",{revision:state.revision,expression:$("expression").value,variables:JSON.parse($("expression-vars").value)});await installGenerated(result);$("hdl-result").textContent="Editable synthesized circuit";});
+on("analog-example",()=>{
+ $("analog-project").value=JSON.stringify({schema_version:1,kind:"aether-analog",name:"RC step and low-pass",nodes:["0","in","out"],components:[{id:"V1",kind:"V",p:"in",n:"0",dc:0,ac_magnitude:1,steps:[{time:.00001,value:1}]},{id:"R1",kind:"R",p:"in",n:"out",value:1000},{id:"C1",kind:"C",p:"out",n:"0",value:.000001,initial:0}]},null,2);
+});
+on("analog-run",async()=>{
+ const result=await api("analog-run",{revision:state.revision,project:JSON.parse($("analog-project").value),options:JSON.parse($("analog-options").value),theme:$("theme").value});
+ $("analog-result").textContent=JSON.stringify({status:result.result.status,model:result.result.model,final:result.result.samples?.at(-1)||result.result.voltages||result.result.diagnostics},null,2);
+ $("analog-diagram").src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(result.schematic);
+ if(result.plot)$("analog-plot").src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(result.plot);else $("analog-plot").removeAttribute("src");
+});
 document.addEventListener("keydown",e=>{if(e.target.matches("input,textarea,select"))return;if(e.key==="Delete")remove().catch(error);if(e.key==="Escape"){placing=null;firstPin=null;selected=null;selectedNodes.clear();waypointMode=false;selectMode=false;$("select-mode").setAttribute("aria-pressed","false");draw();inspect();palette();}if(e.ctrlKey&&e.key==="z"){e.preventDefault();$("undo").click();}if(e.ctrlKey&&e.key==="y"){e.preventDefault();$("redo").click();}});
 (async()=>{state=await api("project");registry=await api("registry");const examples=await api("examples");$("examples").replaceChildren(...examples.map(x=>new Option(x.name,x.id)));moduleId=state.project.top_module;await refresh();status("Ready — local session");})().catch(error);
