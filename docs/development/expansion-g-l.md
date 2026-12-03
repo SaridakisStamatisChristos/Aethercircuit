@@ -1,0 +1,38 @@
+# Expansion contract and execution ledger (R7)
+
+Baseline: main `dac23f0d8fcdd908f3f7e553f54ed489bdc3d55b`, same tree as the verified A–F candidate. Original AetherCircuit Master Implementation Handoff, section 8, is authoritative. New work is on feature/expansion-g-l; no merge or release authorization inferred. Separate analog schema, optional external tools and accelerator capability detection; no runtime network dependency for v1. Scope tests on pushes, full original matrix at integration.
+
+| Stage | Contract / required evidence | State |
+|---|---|---|
+| G1 | Safe Boolean grammar, editable graph, exact bounded SOP/POS, independent minimal cover | IMPLEMENTING |
+| G2 | Exhaustive two-state miter, explicit maps, replayed difference, UNKNOWN on cap | IMPLEMENTING |
+| G3 | Bounded reset/clock exploration, safety/response, witness replay, known subset | IMPLEMENTING |
+| G4 | DAG path sums, predecessor paths, explicit domains, no fabricated slack | IMPLEMENTING |
+| G5 | Immutable modeled faults, exact baseline comparison, coverage/CSV/waveforms | OPEN |
+| H1 | Structural Verilog subset import, location diagnostics and independent tool comparison | OPEN |
+| H2 | Structural export, known-state benches and independent external compare | OPEN |
+| H3 | Named Logisim subset with format/license evidence or neutral adapter partial | OPEN |
+| H4 | Neutral netlist, DOT, source maps, diff and offline editor | OPEN |
+| H5 | Isolated optional tool adapter, real execution and cleanup | OPEN |
+| I1 | Separate analog schema, DC MNA, residual/conditioning | OPEN |
+| I2 | BE transient RLC and analytic convergence | OPEN |
+| I3 | Complex AC MNA, Bode output and independent formulas | OPEN |
+| I4 | Diode Newton damping/residual and independent root oracle | OPEN |
+| I5 | Explicit sampled digital/analog bridge, hysteresis, loop rejection, studio | OPEN |
+| J1 | Versioned richer CPU8 ISA and bounded assembler; original ISA retained | OPEN |
+| J2 | Editable 16-bit hierarchical multicycle CPU, interpreter retirements | OPEN |
+| J3 | Pipeline hazards/flush/drain, differential retirement | OPEN |
+| J4 | Cache policies, trace and integrated mode, independent scoreboard | OPEN |
+| J5 | Guided curriculum, challenges, debug and real videos | OPEN |
+| K1 | Multi-scene presentation editor/seek and invariant electrical graph | OPEN |
+| K2 | Offline local voice optional; real audio mixing, timing and missing-model error | OPEN |
+| K3 | Eight trace-driven templates, both orientations, inspected videos | OPEN |
+| K4 | Versioned bundles and verified real consumer or explicit unverified | OPEN |
+| K5 | Declarative batch publishing, resume, provenance and no overwrite | OPEN |
+| L1 | Pinned representative workloads and profiling | OPEN |
+| L2 | Optional packed logic accelerator and measured differential parity | OPEN |
+| L3 | Digest cache and independent process sweeps, deterministic ordering | OPEN |
+| L4 | Optional accelerator, real hardware parity or blocked validation | OPEN |
+| L5 | Trusted extension SDK and authenticated independent-job adapter | OPEN |
+
+G assumptions: use exhaustive bounded finite enumeration, no SAT proof claim. G2 supports explicit zero-delay known two-state subset and checks an independently implemented integer vector encoding against settled production simulator output. G3 uses direct scalar reset and clock switches, rising-edge dff/register/counter subset, zero delays and exhaustive fixed-depth sequences; response obligations beyond horizon remain undecided. G4 ideal setup/hold zero, nonphysical logical delays, external inputs unconstrained unless explicitly modeled in future. No change to v1 circuit schema required by G; analysis contracts separate. G–L remain independently gated, and unavailable external tools/hardware cannot count as pass.
