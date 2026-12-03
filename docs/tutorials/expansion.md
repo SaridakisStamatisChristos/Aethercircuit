@@ -37,3 +37,12 @@ Narration: use story narrate with a schema_version=1 object containing fps, fram
     aethercircuit gpu-info
 JSON experiments schema_version=1, jobs list of id, embedded project, bench ID, optional overrides [{module,instance,params}] and backend reference or packed. Independent spawn workers, deterministic result order, bounded deadline. DesignCache keys full design and configuration; a hierarchy change invalidates the whole compiled design, not just a subtree.
 The packed backend is opt-in and falls back to reference for other component types. GPU prototype is restricted to independent 64-bit binary gate batches; real device parity required before use claims. Trusted adapters register via the Python host's extensions.register and explicit version. Project data cannot import code. AETHER_JOB_TOKEN (at least 32 characters) enables job-server, loopback only. No public remote service or untrusted code sandbox is provided.
+
+## Kokoro neural narration (optional)
+Install `python -m pip install '.[kokoro]' -c constraints.txt` (Python 3.11 recommended for the optional voice lane), then run `aethercircuit kokoro-setup` once. The explicit setup downloads the pinned int8 ONNX and voice bank from the upstream model-files-v1.0 release and validates both SHA-256 values. Alternatively, set KOKORO_MODEL_DIR to the existing AetherMotionStudio models/kokoro directory; no duplicate download. No automatic download or GPU selection during synthesis.
+
+    aethercircuit voice-info
+    aethercircuit story narrate examples/stories/kokoro-narration.json --root examples --output narration.wav
+    aethercircuit story render examples/stories/kokoro-lesson.story.json --root examples --audio narration.wav --output lesson.mp4
+
+Choose backend "kokoro", voice "af_heart" (US) or "bf_emma" (UK), speed 0.75–1.5; optional language must match the voice. Per-segment backend/voice/speed overrides supported. Existing narration documents default to eSpeak; WAV still takes priority only without conflicting segment synthesis settings. No silent fallbacks, no speech truncation: if a segment is too short, extend the timeline. Cache is per job, bounded to 16 MiB, fingerprinted by exact text, voice, speed, language, model and runtime. Output 24 kHz mono PCM; report records measured sample counts and source hashes. Real voice acceptance is separate from digital CI. English voices only in this initial integration.

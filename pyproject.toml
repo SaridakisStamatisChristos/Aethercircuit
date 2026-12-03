@@ -11,6 +11,7 @@ dependencies = ["Pillow==11.3.0"]
 
 [project.optional-dependencies]
 analog = ["numpy==2.2.6"]
+kokoro = ["numpy==2.2.6", "kokoro-onnx==0.6.1", "espeakng-loader==0.2.4", "onnxruntime==1.32.0"]
 
 [project.scripts]
 aethercircuit = "aethercircuit.cli:main"

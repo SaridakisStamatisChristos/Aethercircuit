@@ -1,0 +1,48 @@
+name: Optional Kokoro CPU voice verification
+on:
+  push:
+    branches: ['feature/expansion-g-l']
+    paths:
+      - 'src/aethercircuit/kokoro_voice.py'
+      - 'src/aethercircuit/narration.py'
+      - 'scripts/verify_kokoro.py'
+      - 'pyproject.toml'
+      - '.github/workflows/kokoro.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  voice:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install '.[kokoro]' -c constraints.txt
+      - name: Acquire pinned local assets (explicit setup)
+        run: aethercircuit kokoro-setup
+      - name: FFmpeg Linux
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: FFmpeg Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          if (!(Get-Command ffmpeg -ErrorAction SilentlyContinue)) { choco install ffmpeg -y --no-progress; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE } }
+      - run: python scripts/verify_kokoro.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kokoro-${{ matrix.os }}
+          path: |
+            out/kokoro-*.wav
+            out/kokoro-*.mp4
+            out/kokoro-*.json
+            out/kokoro-*.srt
+          if-no-files-found: warn

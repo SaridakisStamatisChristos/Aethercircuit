@@ -1,0 +1,29 @@
+"""Real pinned-model CPU acceptance, no network during synthesis."""
+import json,os,subprocess,sys,wave
+from pathlib import Path
+from unittest.mock import patch
+from aethercircuit.kokoro_voice import Voice,capabilities
+from aethercircuit.narration import mix
+from aethercircuit.story import Story,read_document
+from aethercircuit.story_video import render_story
+from aethercircuit.video import verify_render_manifest
+
+out=Path("out");out.mkdir(exist_ok=True)
+root=Path("examples")
+doc=read_document(root/"stories/kokoro-narration.json")
+# Enforce no Python socket use inside synthesis, including phonemizer/model loading.
+with patch("socket.socket",side_effect=AssertionError("network forbidden during synthesis")):
+    audio=mix(doc,root,out/"kokoro-lesson.wav")
+    voice=Voice()
+    british,meta=voice.synth("Clock edges determine when registers update.","bf_emma",1.1)
+assert len(british)>2400 and meta["language"]=="en-gb"
+assert audio["samples"]==240000 and audio["rms"]>.005
+assert audio["segments"][0]["cache_hit"] is False and audio["segments"][1]["cache_hit"] is True
+assert audio["segments"][0]["source_sha256"]==audio["segments"][1]["source_sha256"]
+with wave.open(str(out/"kokoro-lesson.wav"),"rb") as f:assert (f.getframerate(),f.getnframes(),f.getnchannels())==(24000,240000,1)
+story=Story(read_document(root/"stories/kokoro-lesson.story.json"),root)
+result=render_story(story,out/"kokoro-lesson.mp4",audio=out/"kokoro-lesson.wav")
+assert result["frames"]==240 and result["audio"]["stream"]["codec_name"]=="aac"
+assert verify_render_manifest(out/"kokoro-lesson.mp4")==result
+subprocess.run(["ffmpeg","-v","error","-i",str(out/"kokoro-lesson.mp4"),"-f","null","-"],check=True,timeout=120)
+(out/"kokoro-evidence.json").write_text(json.dumps({"capabilities":capabilities(),"audio":audio,"british":meta,"video":result,"head_sha":os.getenv("GITHUB_SHA")},indent=2),encoding="utf-8")

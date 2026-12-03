@@ -61,6 +61,8 @@ def main(argv=None):
     ep=sub.add_parser("experiments");ep.add_argument("document");ep.add_argument("--workers",type=int,default=1);ep.add_argument("--timeout",type=int,default=60)
     sub.add_parser("gpu-info")
     js=sub.add_parser("job-server");js.add_argument("--port",type=int,default=8766)
+    ks=sub.add_parser("kokoro-setup");ks.add_argument("--model-dir")
+    sub.add_parser("voice-info")
     args=p.parse_args(argv)
     try:
         if args.command=="doctor":
@@ -115,6 +117,13 @@ def main(argv=None):
         if args.command=="curriculum":
             from .curriculum import run_curriculum
             result=run_curriculum(args.manifest,args.lesson,args.answer);print(json.dumps(result,indent=2));return 0 if (all(x["pass"] for x in result) if isinstance(result,list) else result["pass"]) else 1
+        if args.command=="kokoro-setup":
+            from .kokoro_voice import setup
+            print(json.dumps(setup(args.model_dir),indent=2));return 0
+        if args.command=="voice-info":
+            from .kokoro_voice import capabilities
+            from .narration import capabilities as espeak_info
+            print(json.dumps({"kokoro":capabilities(),"espeak":espeak_info()},indent=2));return 0
         if args.command=="story":
             from .story import Story,read_document
             from .story_video import render_story,export_assets,verify_assets,batch

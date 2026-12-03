@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "title": "Logic gates with Kokoro narration",
+  "width": 1280,
+  "height": 720,
+  "fps": 24,
+  "scenes": [
+    {
+      "kind": "circuit",
+      "source": "stories/gate.acircuit.json",
+      "bench": "truth",
+      "frames": 120,
+      "caption": "A logic gate turns inputs into an output."
+    },
+    {
+      "kind": "circuit",
+      "source": "stories/gate.acircuit.json",
+      "bench": "truth",
+      "frames": 120,
+      "caption": "A logic gate turns inputs into an output.",
+      "theme": "textbook"
+    }
+  ]
+}
