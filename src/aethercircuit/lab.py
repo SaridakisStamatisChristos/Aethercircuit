@@ -5,7 +5,7 @@ import itertools
 from .logic import Bits
 from .components import STATEFUL
 from .sim import Simulator
-from .model import canonical
+from .model import canonical,expand_stimuli
 
 class AssertionFailure(AssertionError):
     def __init__(self,failures):
@@ -23,13 +23,13 @@ def run_testbench(design,bench):
         if not isinstance(mask,str) or len(mask)!=w or set(mask)-{"0","1"}:
             raise ValueError("invalid expectation mask")
         expected.append((e,v,mask))
-    sim=Simulator(design,bench["stimuli"]).run(bench["until"])
+    sim=Simulator(design,expand_stimuli(bench["stimuli"],bench["until"])).run(bench["until"])
     failures=[]
     for e,v,mask in expected:
         actual=sim.value_at(e["signal"],e["tick"],e.get("delta"))
         if any(a!=b and m=="1" for a,b,m in zip(actual,v,mask)):
             failures.append({"signal":e["signal"],"tick":e["tick"],"delta":e.get("delta"),
-                "expected":v,"actual":actual,"mask":mask,"design_hash":design.hash})
+                "expected":v,"actual":actual,"mask":mask,"seed":bench.get("seed",0),"design_hash":design.hash})
     if failures: raise AssertionFailure(failures)
     return sim
 

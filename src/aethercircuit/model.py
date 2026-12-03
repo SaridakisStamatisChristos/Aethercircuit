@@ -113,19 +113,40 @@ def validate_project(p):
         keys(layout,("positions",),("routes","rotation","groups"))
         if not isinstance(layout["positions"],dict):
             raise ValueError("positions must be object")
+        instances=indexed(mods[mid]["instances"])
         for iid,xy in layout["positions"].items():
-            if iid not in indexed(mods[mid]["instances"]) or not isinstance(xy,list) or len(xy)!=2:
+            if iid not in instances or not isinstance(xy,list) or len(xy)!=2:
                 raise ValueError("invalid layout position")
             for n in xy:
                 integer(n,-1000000,1000000,"coordinate")
+        routes=layout.get("routes",{})
+        if not isinstance(routes,dict):raise ValueError("routes must be object")
+        net_ids=indexed(mods[mid]["nets"])
+        for nid,points in routes.items():
+            if nid not in net_ids:raise ValueError("unknown routed net")
+            for point in seq(points,256):
+                if not isinstance(point,list) or len(point)!=2:raise ValueError("invalid waypoint")
+                for n in point:integer(n,-1000000,1000000,"waypoint")
+        rotation=layout.get("rotation",{})
+        if not isinstance(rotation,dict) or any(k not in instances or type(v) is not int or v not in (0,90,180,270) for k,v in rotation.items()):
+            raise ValueError("invalid rotation")
+        groups=layout.get("groups",{})
+        if not isinstance(groups,dict) or any(not isinstance(v,list) or any(k not in instances for k in v) for v in groups.values()):
+            raise ValueError("invalid layout groups")
+    if "metadata" in p and not isinstance(p["metadata"],dict):raise ValueError("metadata must be object")
+    if "assets" in p:
+        for a in seq(p["assets"],128):
+            keys(a,("path","sha256"))
+            if not isinstance(a["path"],str) or not re.fullmatch(r"[a-zA-Z0-9_.-]+(?:/[a-zA-Z0-9_.-]+)*",a["path"]) or any(part in (".","..") for part in a["path"].split("/")):raise ValueError("invalid asset path")
+            if not isinstance(a["sha256"],str) or not re.fullmatch(r"[a-f0-9]{64}",a["sha256"]):raise ValueError("invalid asset digest")
+    if "presentation" in p:
+        from .presentation import validate_presentation
+        validate_presentation(p["presentation"])
     for b in indexed(p["testbenches"]).values():
-        keys(b,("id","stimuli","expect","until"))
+        keys(b,("id","stimuli","expect","until"),("seed",))
         integer(b["until"],0,MAX_TICK,"until")
-        for e in seq(b["stimuli"]):
-            keys(e,("tick","driver","value"))
-            integer(e["tick"],0,b["until"],"stimulus tick")
-            if not isinstance(e["driver"],str) or not isinstance(e["value"],str):
-                raise ValueError("invalid stimulus")
+        integer(b.get("seed",0),0,MAX_TICK,"seed")
+        expand_stimuli(b["stimuli"],b["until"])
         for e in seq(b["expect"]):
             keys(e,("tick","signal","value"),("delta","mask"))
             integer(e["tick"],0,b["until"],"expect tick")
@@ -135,6 +156,34 @@ def validate_project(p):
                 raise ValueError("invalid expectation")
     canonical(p)
     return p
+
+def expand_stimuli(events,until,limit=100000):
+    result=[]
+    def add(t,driver,value):
+        integer(t,0,until,"stimulus tick")
+        if not isinstance(driver,str) or not isinstance(value,str):raise ValueError("invalid stimulus")
+        if len(result)>=limit:raise ValueError("stimulus expansion cap")
+        result.append({"tick":t,"driver":driver,"value":value})
+    for e in seq(events,limit):
+        if not isinstance(e,dict):raise ValueError("invalid stimulus event")
+        op=e.get("op","set")
+        if op=="set":
+            keys(e,("tick","driver","value"),("op",));add(e["tick"],e["driver"],e["value"])
+        elif op=="pulse":
+            keys(e,("op","tick","driver","value","duration","restore"))
+            integer(e["duration"],1,MAX_TICK,"pulse duration")
+            add(e["tick"],e["driver"],e["value"]);add(e["tick"]+e["duration"],e["driver"],e["restore"])
+        elif op=="clock":
+            keys(e,("op","tick","driver","initial","high","low","cycles"))
+            t=integer(e["tick"],0,until,"clock tick")
+            high=integer(e["high"],1,MAX_TICK,"high");low=integer(e["low"],1,MAX_TICK,"low")
+            cycles=integer(e["cycles"],1,limit//2,"cycles");v=e["initial"]
+            if v not in ("0","1"):raise ValueError("clock initial must be known")
+            add(t,e["driver"],v)
+            for _ in range(2*cycles):
+                t+=high if v=="1" else low;v="1" if v=="0" else "0";add(t,e["driver"],v)
+        else:raise ValueError("unknown stimulus operation")
+    return result
 
 def load_project(path):
     path=Path(path)

@@ -4,7 +4,7 @@ import heapq
 from collections import defaultdict
 from .logic import Bits,resolve,integer
 from .components import SOURCES,initial_state,evaluate
-from .model import MAX_TICK,digest
+from .model import MAX_TICK,digest,expand_stimuli
 
 class SimulationError(RuntimeError):
     def __init__(self,code,tick,detail):
@@ -22,13 +22,13 @@ class Change:
 class Simulator:
     def __init__(self,design,stimuli=()):
         self.design=design
-        self.stimuli=tuple(dict(s) for s in stimuli)
+        self.stimuli=tuple(expand_stimuli(list(stimuli),design.config.get("max_tick",MAX_TICK)))
         self.reset()
 
     def reset(self):
         d=self.design; self.tick=0; self.delta=-1
         self.trace=[]; self.diagnostics=list(d.diagnostics); self.complete=False
-        self.events=0; self.trace_bytes=0; self.cancelled=False; self.initialized=False
+        self.events=0; self.trace_bytes=0; self.cancelled=False; self.initialized=False; self.failure=None
         self.values={k:Bits.fill(w,"Z") for k,w in d.widths.items()}
         self.driver_net={driver:net for net,ds in d.drivers.items() for driver in ds}
         self.driver_values={k:Bits.fill(d.widths[v],"Z") for k,v in self.driver_net.items()}
@@ -70,7 +70,8 @@ class Simulator:
     def _fail(self,code,detail):
         self.complete=False
         self.diagnostics.append((code,self.tick,detail))
-        raise SimulationError(code,self.tick,detail)
+        self.failure=SimulationError(code,self.tick,detail)
+        raise self.failure
 
     def _batch(self,t,d):
         design=self.design
@@ -78,12 +79,14 @@ class Simulator:
         if self.cancelled: self._fail("CANCELLED","run cancelled")
         if d>=design.config.get("max_delta",256):
             self._fail("NON_CONVERGENT",{"scc":design.scc,"recent":[asdict(x) for x in self.trace[-16:]]})
-        affected=set(); changed=set()
+        affected=set(); changed=set(); batch=[]
         while self.queue and self.queue[0][:2]==(t,d):
             key=heapq.heappop(self.queue); v=self.pending.pop(key); driver=key[2]
-            self.events+=1
-            if self.events>design.config.get("max_events",100000):
-                self._fail("EVENT_LIMIT","driver update count exceeded")
+            batch.append((driver,v))
+        if self.events+len(batch)>design.config.get("max_events",100000):
+            self._fail("EVENT_LIMIT","driver update count exceeded")
+        self.events+=len(batch)
+        for driver,v in batch:
             self.driver_values[driver]=v; affected.add(self.driver_net[driver])
             node=driver.rsplit(".",1)[0]
             n=design.nodes[node]
@@ -124,6 +127,7 @@ class Simulator:
         self.states.update(updates)
 
     def step_delta(self):
+        if self.failure:raise self.failure
         if self.cancelled: self._fail("CANCELLED","run cancelled")
         if self.queue_initial and (not self.queue or self.queue[0][:2]!=(0,0)):
             self._batch(0,0)
@@ -143,6 +147,7 @@ class Simulator:
         return True
 
     def run(self,until):
+        if self.failure:raise self.failure
         until=integer(until,0,self.design.config.get("max_tick",MAX_TICK),"until")
         if until<self.tick: raise ValueError("cannot run backwards; reset first")
         self.complete=False
@@ -160,7 +165,8 @@ class Simulator:
 
     def value_at(self,signal,tick,delta=None):
         net=self.design.aliases[signal]
-        if tick>self.tick: raise ValueError("tick not simulated")
+        integer(tick,0,self.tick,"observed tick")
+        if delta is not None:integer(delta,0,100000,"observed delta")
         value=self.initial_values[net]
         for c in self.trace:
             if c.tick>tick or (c.tick==tick and delta is not None and c.delta>delta): break
@@ -170,6 +176,7 @@ class Simulator:
     def trace_data(self):
         return {"design_hash":self.design.hash,"tick_unit":self.design.config.get("tick_unit","ns"),
             "complete":self.complete,"until":self.tick,"initial":self.initial_values,"aliases":self.design.aliases,
+            "execution_hash":digest({"config":self.design.config,"stimuli":sorted({(x["tick"],x["driver"],x["value"]) for x in self.stimuli})}),
             "changes":[asdict(x) for x in self.trace],"diagnostics":self.diagnostics}
 
     def trace_hash(self):
