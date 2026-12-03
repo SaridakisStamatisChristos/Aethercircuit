@@ -1,0 +1,8 @@
+{
+  "sets": 2,
+  "ways": 1,
+  "block_words": 2,
+  "replacement": "lru",
+  "write_policy": "write-back",
+  "width": 8
+}

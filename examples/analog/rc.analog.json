@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "kind": "aether-analog",
+  "name": "RC step and low-pass",
+  "nodes": [
+    "0",
+    "in",
+    "out"
+  ],
+  "components": [
+    {
+      "id": "V1",
+      "kind": "V",
+      "p": "in",
+      "n": "0",
+      "dc": 0,
+      "ac_magnitude": 1,
+      "steps": [
+        {
+          "time": 0.00001,
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "R1",
+      "kind": "R",
+      "p": "in",
+      "n": "out",
+      "value": 1000
+    },
+    {
+      "id": "C1",
+      "kind": "C",
+      "p": "out",
+      "n": "0",
+      "value": 0.000001,
+      "initial": 0
+    }
+  ]
+}

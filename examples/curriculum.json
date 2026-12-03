@@ -1,0 +1,123 @@
+{
+  "schema_version": 1,
+  "lessons": [
+    {
+      "id": "half_adder",
+      "kind": "digital",
+      "title": "Boolean addition",
+      "hints": [
+        "XOR gives sum; AND gives carry."
+      ],
+      "rubric": {
+        "criterion": "fixed truth-table bench"
+      },
+      "project": "arithmetic/half-adder.acircuit.json",
+      "bench": "truth"
+    },
+    {
+      "id": "counter",
+      "kind": "digital",
+      "title": "Clocked storage and rollover",
+      "hints": [
+        "State changes on rising edges."
+      ],
+      "rubric": {
+        "criterion": "fixed counter bench"
+      },
+      "project": "sequential/counter.acircuit.json",
+      "bench": "count"
+    },
+    {
+      "id": "stack",
+      "kind": "cpu",
+      "title": "Subroutine and stack",
+      "hints": [
+        "CALL pushes the return PC; RET pops it."
+      ],
+      "rubric": {
+        "final": {
+          "registers": [
+            0,
+            3,
+            8,
+            8
+          ],
+          "sp": 0,
+          "halted": 1
+        },
+        "max_retirements": 32
+      },
+      "source": "architecture/stack-call.asm",
+      "width": 8
+    },
+    {
+      "id": "hazard",
+      "kind": "pipeline",
+      "title": "Load-use and control hazard",
+      "hints": [
+        "A load can delay the dependent instruction; a taken branch flushes speculative fetch."
+      ],
+      "rubric": {
+        "final": {
+          "registers": [
+            7,
+            14,
+            0,
+            0
+          ],
+          "halted": 1
+        },
+        "min_stats": {
+          "load_use_stalls": 1,
+          "flushes": 1,
+          "flushed_instructions": 1
+        }
+      },
+      "source": "architecture/pipeline-hazard.asm",
+      "width": 8
+    },
+    {
+      "id": "cache",
+      "kind": "cache",
+      "title": "Dirty eviction",
+      "hints": [
+        "One set and one word per block cause conflict misses."
+      ],
+      "rubric": {
+        "stats": {
+          "hits": 1,
+          "misses": 3,
+          "writebacks": 1
+        }
+      },
+      "config": {
+        "sets": 1,
+        "ways": 1,
+        "block_words": 1,
+        "width": 8
+      },
+      "operations": [
+        {
+          "op": "write",
+          "address": 0,
+          "value": 7
+        },
+        {
+          "op": "read",
+          "address": 0
+        },
+        {
+          "op": "read",
+          "address": 1
+        },
+        {
+          "op": "read",
+          "address": 0
+        },
+        {
+          "op": "flush"
+        }
+      ]
+    }
+  ]
+}

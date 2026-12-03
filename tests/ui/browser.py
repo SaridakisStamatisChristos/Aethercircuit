@@ -153,6 +153,29 @@ def main():
                 page.locator('[data-instance="a"][data-pin="out"]').click();page.locator('[data-instance="b"][data-pin="out"]').click()
                 expect(page.locator("#status")).to_contain_text("Edited revision "+str(rev+1))
                 assert len(state.project["modules"][0]["nets"])==3
+                # Import an actual structural module, synthesize, and undo.
+                page.get_by_text("HDL & synthesis",exact=True).click()
+                page.locator("#hdl-source").fill("module top(input a,output y); assign y=~a; endmodule")
+                revision=state.revision;page.locator("#hdl-import").click();expect(page.locator("#status")).to_contain_text("Edited revision "+str(revision+1))
+                assert state.project["top_module"]=="top"
+                expect(page.locator("#hdl-result")).to_contain_text("column")
+                page.locator("#hdl-export").click();expect(page.locator("#hdl-result")).to_contain_text("settled values")
+                page.locator("#expression-build").click();expect(page.locator("#status")).to_contain_text("Edited revision "+str(revision+2))
+                assert state.project["project_id"]=="expression"
+                page.locator("#undo").click();expect(page.locator("#revision")).to_have_text("rev "+str(revision+3))
+                assert state.project["top_module"]=="top"
+                page.get_by_text("Analog laboratory",exact=True).click()
+                page.locator("#analog-example").click();revision=state.revision
+                page.locator("#analog-run").click();expect(page.locator("#analog-result")).to_contain_text("SOLVED")
+                expect(page.locator("#analog-plot")).to_be_visible();expect(page.locator("#analog-diagram")).to_be_visible()
+                assert state.revision==revision
+                # Timeline editing against a previously saved trace source; no graph mutation.
+                page.get_by_text("Lesson timeline",exact=True).click()
+                doc={"schema_version":1,"title":"Counter lesson","fps":24,"width":640,"height":480,"scenes":[{"kind":"circuit","source":"counter-closure.acircuit.json","bench":"count","frames":2},{"kind":"circuit","source":"counter-closure.acircuit.json","bench":"count","frames":3,"caption":"Replay"}]}
+                page.locator("#story-document").fill(json.dumps(doc));page.locator("#story-save").click();expect(page.locator("#story-result")).to_contain_text("Saved ")
+                page.locator("#story-last").click();expect(page.locator("#story-result")).to_contain_text("Scene 2")
+                page.locator("#story-open").click();expect(page.locator("#story-result")).to_contain_text("Scene 1")
+                assert state.revision==revision
                 assert not errors,errors
                 assert not external,external
                 browser.close()

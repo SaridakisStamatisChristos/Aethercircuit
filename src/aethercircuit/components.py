@@ -10,6 +10,9 @@ class Port:
 def ports(kind,p):
     if not isinstance(p,dict):
         raise ValueError("params must be object")
+    if kind.startswith("ext_"):
+        from .extensions import port_specs
+        return port_specs(kind,p)
     w = integer(p.get("width",1),1,256,"width")
     integer(p.get("delay",0),0,2**53-1,"delay")
     scalar = 1
@@ -111,6 +114,9 @@ def initial_state(kind,p):
 
 def evaluate(kind,p,i,state=None,previous_clock=Bits("X"),monitor=True):
     """Return outputs, replacement state, diagnostic codes; never mutate inputs."""
+    if kind.startswith("ext_"):
+        from .extensions import evaluate as extension_evaluate
+        return extension_evaluate(kind,p,i)
     w=p.get("width",1)
     unknown=Bits.fill(w)
     diagnostics=[]

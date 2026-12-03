@@ -9,6 +9,10 @@ description = "Deterministic four-state digital electronics laboratory"
 requires-python = ">=3.11"
 dependencies = ["Pillow==11.3.0"]
 
+[project.optional-dependencies]
+analog = ["numpy==2.2.6"]
+kokoro = ["numpy==2.2.6", "kokoro-onnx @ git+https://github.com/SaridakisStamatisChristos/kokoro-onnx.git@3596b26764286a7de9d90c363e988d50578918e5", "espeakng-loader==0.2.4", "onnxruntime==1.32.0"]
+
 [project.scripts]
 aethercircuit = "aethercircuit.cli:main"
 
@@ -23,3 +27,11 @@ aethercircuit = ["web/*"]
 "share/aethercircuit/examples/arithmetic" = ["examples/arithmetic/*.acircuit.json"]
 "share/aethercircuit/examples/sequential" = ["examples/sequential/*.acircuit.json"]
 "share/aethercircuit/examples/cpu8" = ["examples/cpu8/*.acircuit.json"]
+
+"share/aethercircuit/examples/analog" = ["examples/analog/*.json"]
+
+"share/aethercircuit/examples/analysis" = ["examples/analysis/*.json"]
+"share/aethercircuit/examples/hdl" = ["examples/hdl/*.v"]
+"share/aethercircuit/examples/architecture" = ["examples/architecture/*.asm", "examples/architecture/*.json"]
+"share/aethercircuit/examples/stories" = ["examples/stories/*.json"]
+"share/aethercircuit/examples" = ["examples/curriculum.json", "examples/story-batch.json"]

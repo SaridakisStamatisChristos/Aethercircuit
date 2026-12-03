@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "title": "AC-16v1 actual register and memory trace",
+  "width": 1280,
+  "height": 720,
+  "fps": 24,
+  "scenes": [
+    {
+      "kind": "cpu",
+      "source": "architecture/stack-call.asm",
+      "frames": 12,
+      "theme": "dark",
+      "caption": "AC-16v1 actual register and memory trace",
+      "waveform": [
+        "main/pc",
+        "main/r0",
+        "main/retired"
+      ],
+      "word_width": 16
+    },
+    {
+      "kind": "cpu",
+      "source": "architecture/stack-call.asm",
+      "frames": 12,
+      "theme": "dark",
+      "caption": "AC-16v1 actual register and memory trace",
+      "waveform": [
+        "main/pc",
+        "main/r0",
+        "main/retired"
+      ],
+      "word_width": 16,
+      "objects": [
+        {
+          "kind": "callout",
+          "text": "Trace-driven view",
+          "keys": [
+            {
+              "frame": 0,
+              "x": 0.05,
+              "y": 0.12
+            },
+            {
+              "frame": 11,
+              "x": 0.2,
+              "y": 0.12
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

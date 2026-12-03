@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "jobs": [
+    {
+      "id": "gate",
+      "story": "stories/gate.story.json"
+    },
+    {
+      "id": "bus",
+      "story": "stories/bus.story.json"
+    },
+    {
+      "id": "half-adder",
+      "story": "stories/half-adder.story.json"
+    },
+    {
+      "id": "ripple",
+      "story": "stories/ripple.story.json"
+    },
+    {
+      "id": "flip-flop",
+      "story": "stories/flip-flop.story.json"
+    },
+    {
+      "id": "memory",
+      "story": "stories/memory.story.json"
+    },
+    {
+      "id": "datapath",
+      "story": "stories/datapath.story.json"
+    },
+    {
+      "id": "pipeline",
+      "story": "stories/pipeline.story.json"
+    }
+  ]
+}

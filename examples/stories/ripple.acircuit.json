@@ -1,0 +1,296 @@
+{
+  "schema_version": 1,
+  "project_id": "ripple-carry",
+  "name": "Four-stage ripple carry",
+  "top_module": "main",
+  "modules": [
+    {
+      "id": "main",
+      "ports": [],
+      "instances": [
+        {
+          "id": "cin",
+          "kind": "switch",
+          "params": {
+            "initial": "0"
+          }
+        },
+        {
+          "id": "one",
+          "kind": "constant",
+          "params": {
+            "initial": "1"
+          }
+        },
+        {
+          "id": "zero",
+          "kind": "constant",
+          "params": {
+            "initial": "0"
+          }
+        },
+        {
+          "id": "fa0",
+          "kind": "add",
+          "params": {
+            "width": 1,
+            "delay": 1
+          }
+        },
+        {
+          "id": "fa1",
+          "kind": "add",
+          "params": {
+            "width": 1,
+            "delay": 1
+          }
+        },
+        {
+          "id": "fa2",
+          "kind": "add",
+          "params": {
+            "width": 1,
+            "delay": 1
+          }
+        },
+        {
+          "id": "fa3",
+          "kind": "add",
+          "params": {
+            "width": 1,
+            "delay": 1
+          }
+        }
+      ],
+      "nets": [
+        {
+          "id": "c0",
+          "width": 1,
+          "endpoints": [
+            [
+              "cin",
+              "out"
+            ],
+            [
+              "fa0",
+              "cin"
+            ]
+          ]
+        },
+        {
+          "id": "ones",
+          "width": 1,
+          "endpoints": [
+            [
+              "one",
+              "out"
+            ],
+            [
+              "fa0",
+              "a"
+            ],
+            [
+              "fa1",
+              "a"
+            ],
+            [
+              "fa2",
+              "a"
+            ],
+            [
+              "fa3",
+              "a"
+            ]
+          ]
+        },
+        {
+          "id": "zeros",
+          "width": 1,
+          "endpoints": [
+            [
+              "zero",
+              "out"
+            ],
+            [
+              "fa0",
+              "b"
+            ],
+            [
+              "fa1",
+              "b"
+            ],
+            [
+              "fa2",
+              "b"
+            ],
+            [
+              "fa3",
+              "b"
+            ]
+          ]
+        },
+        {
+          "id": "c1",
+          "width": 1,
+          "endpoints": [
+            [
+              "fa0",
+              "carry"
+            ],
+            [
+              "fa1",
+              "cin"
+            ]
+          ]
+        },
+        {
+          "id": "s0",
+          "width": 1,
+          "endpoints": [
+            [
+              "fa0",
+              "out"
+            ]
+          ]
+        },
+        {
+          "id": "c2",
+          "width": 1,
+          "endpoints": [
+            [
+              "fa1",
+              "carry"
+            ],
+            [
+              "fa2",
+              "cin"
+            ]
+          ]
+        },
+        {
+          "id": "s1",
+          "width": 1,
+          "endpoints": [
+            [
+              "fa1",
+              "out"
+            ]
+          ]
+        },
+        {
+          "id": "c3",
+          "width": 1,
+          "endpoints": [
+            [
+              "fa2",
+              "carry"
+            ],
+            [
+              "fa3",
+              "cin"
+            ]
+          ]
+        },
+        {
+          "id": "s2",
+          "width": 1,
+          "endpoints": [
+            [
+              "fa2",
+              "out"
+            ]
+          ]
+        },
+        {
+          "id": "c4",
+          "width": 1,
+          "endpoints": [
+            [
+              "fa3",
+              "carry"
+            ]
+          ]
+        },
+        {
+          "id": "s3",
+          "width": 1,
+          "endpoints": [
+            [
+              "fa3",
+              "out"
+            ]
+          ]
+        }
+      ]
+    }
+  ],
+  "layout": {
+    "main": {
+      "positions": {
+        "cin": [
+          0,
+          0
+        ],
+        "one": [
+          0,
+          140
+        ],
+        "zero": [
+          0,
+          280
+        ],
+        "fa0": [
+          250,
+          120
+        ],
+        "fa1": [
+          490,
+          120
+        ],
+        "fa2": [
+          730,
+          120
+        ],
+        "fa3": [
+          970,
+          120
+        ]
+      }
+    }
+  },
+  "simulation": {
+    "tick_unit": "ns",
+    "max_events": 100000,
+    "max_delta": 256
+  },
+  "testbenches": [
+    {
+      "id": "ripple",
+      "until": 10,
+      "stimuli": [
+        {
+          "tick": 5,
+          "driver": "main/cin",
+          "value": "1"
+        }
+      ],
+      "expect": [
+        {
+          "tick": 4,
+          "signal": "main/c4",
+          "value": "0"
+        },
+        {
+          "tick": 8,
+          "signal": "main/c4",
+          "value": "0"
+        },
+        {
+          "tick": 9,
+          "signal": "main/c4",
+          "value": "1"
+        }
+      ]
+    }
+  ]
+}

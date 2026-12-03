@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "fps": 24,
+  "frames": 240,
+  "backend": "kokoro",
+  "voice": "af_heart",
+  "speed": 1,
+  "segments": [
+    {
+      "start": 0,
+      "end": 120,
+      "text": "A logic gate turns inputs into an output."
+    },
+    {
+      "start": 120,
+      "end": 240,
+      "text": "A logic gate turns inputs into an output."
+    }
+  ]
+}

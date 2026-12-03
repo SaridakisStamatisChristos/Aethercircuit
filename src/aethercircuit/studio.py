@@ -273,6 +273,43 @@ def make_server(workspace,port=8765):
                 if not 0<size<=MAX_BYTES:raise ValueError("invalid body size")
                 b=loads(self.rfile.read(size).decode("utf-8"));p=urlparse(self.path).path
                 if p=="/api/v1/edit":data=state.edit(b["project"],b["revision"])
+                elif p=="/api/v1/story-preview":
+                    from .story import Story
+                    state._check(b["revision"]);s=Story(b["document"],state.workspace)
+                    frame=integer(b["frame"],0,s.frames-1,"frame")
+                    data={"svg":svg(s.picture(frame)),"frames":s.frames,"identity":s.identity,"scene":s.at(frame)[0],"tick":s.at(frame)[2]}
+                elif p=="/api/v1/story-save":
+                    from .story import save_story
+                    state._check(b["revision"]);target=workspace_path(state.workspace,b["name"])
+                    if not target.name.endswith(".story.json"):raise ValueError("expected .story.json")
+                    data={"identity":save_story(target,b["document"],state.workspace)}
+                elif p=="/api/v1/story-open":
+                    from .story import Story,read_document
+                    state._check(b["revision"]);target=workspace_path(state.workspace,b["name"])
+                    if not target.name.endswith(".story.json"):raise ValueError("expected .story.json")
+                    doc=read_document(target);s=Story(doc,state.workspace);data={"document":doc,"identity":s.identity,"frames":s.frames}
+                elif p=="/api/v1/analog-run":
+                    from .analog import dc,transient,ac
+                    from .analog_plot import plot,schematic
+                    state._check(b["revision"]);q=b["project"];opts=b["options"];mode=opts["mode"]
+                    # Interactive limits keep the single-owner server responsive.
+                    if mode=="dc":result=dc(q)
+                    elif mode=="transient":result=transient(q,opts["dt_s"],integer(opts["steps"],1,1000,"studio step cap"))
+                    elif mode=="ac":
+                        if len(opts["frequencies"])>128:raise ValueError("studio frequency cap")
+                        result=ac(q,opts["frequencies"],opts.get("output"),opts.get("reference"))
+                    else:raise ValueError("unknown analog mode")
+                    data={"result":result,"schematic":svg(schematic(q,theme=b.get("theme","dark")))}
+                    if mode!="dc":data["plot"]=svg(plot(result,opts.get("signal"),quantity=opts.get("quantity","voltage"),theme=b.get("theme","dark")))
+                elif p=="/api/v1/hdl-import":
+                    from .hdl import import_verilog
+                    state._check(b["revision"]);result=import_verilog(b["source"],b.get("top"));data={"state":state.edit(result["project"],b["revision"]),"source_map":result["source_map"]}
+                elif p=="/api/v1/hdl-export":
+                    from .hdl import export_verilog
+                    state._check(b["revision"]);data=export_verilog(state.project)
+                elif p=="/api/v1/expression":
+                    from .synthesis import synthesize
+                    state._check(b["revision"]);data=state.edit(synthesize(b["expression"],b["variables"]),b["revision"])
                 elif p=="/api/v1/history":data=state.history(b["revision"],b.get("redo",False))
                 elif p=="/api/v1/new":data=state.new(b["revision"])
                 elif p=="/api/v1/recover":data=state.recover(b["revision"])

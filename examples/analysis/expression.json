@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "kind": "synthesis",
+  "expression": "(a AND b) OR (c AND (a XOR b))",
+  "variables": {
+    "a": 1,
+    "b": 1,
+    "c": 1
+  }
+}

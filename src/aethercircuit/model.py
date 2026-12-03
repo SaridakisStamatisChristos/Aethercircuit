@@ -160,7 +160,7 @@ def validate_project(p):
         if not isinstance(groups,dict) or any(not isinstance(v,list) or any(k not in instances for k in v) for v in groups.values()):
             raise ValueError("invalid layout groups")
     if "metadata" in p and not isinstance(p["metadata"],dict):raise ValueError("metadata must be object")
-    if p.get("metadata",{}).get("execution_contract") not in (None,"cpu8-v1"):
+    if p.get("metadata",{}).get("execution_contract") not in (None,"cpu8-v1","ac8-v2","ac16-v1"):
         raise ValueError("unsupported execution contract")
     if "assets" in p:
         paths=set()

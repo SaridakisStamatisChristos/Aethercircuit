@@ -21,8 +21,19 @@ class Change:
     new:str
 
 class Simulator:
-    def __init__(self,design,stimuli=()):
+    def __init__(self,design,stimuli=(),*,fault=None,backend="reference"):
         self.design=design
+        if backend not in ("reference","packed"):raise ValueError("unknown simulation backend")
+        self.backend=backend
+        if backend=="packed":
+            from .packed import resolve as resolver,evaluate as evaluator
+        else:resolver,evaluator=resolve,evaluate
+        self._resolve=resolver;self._evaluate=evaluator
+        if fault is not None:
+            from .faults import Fault
+            if not isinstance(fault,Fault):raise ValueError("immutable Fault required")
+            fault.validate(design)
+        self.fault=fault
         self.stimuli=tuple(expand_stimuli(list(stimuli),design.config.get("max_tick",MAX_TICK)))
         self.reset()
 
@@ -60,6 +71,10 @@ class Simulator:
             if key in self.seen_stim and self.seen_stim[key]!=v:
                 raise ValueError(f"conflicting stimulus {key}")
             self.seen_stim[key]=v; self.schedule(t,0,driver,v)
+        # A marker forces re-resolution at both edges of a transient, even
+        # if the physical driver does not transition at either tick.
+        if self.fault and self.fault.kind=="flip":
+            for tick in (self.fault.start,self.fault.end):self.schedule(tick,0,"!fault",Bits("0"))
         self.queue_initial=True
 
     def set_switch(self,driver,value,tick):
@@ -95,7 +110,7 @@ class Simulator:
 
     def _cpu8_guard(self, projected, t):
         """Educational execution contract: observe wires, never execute instructions."""
-        if self.design.execution_contract != "cpu8-v1" or not self.initialized:
+        if self.design.execution_contract not in ("cpu8-v1","ac8-v2","ac16-v1") or not self.initialized:
             return
         top = self.design.top_module
         if self.design.aliases[top+"/clk"] not in projected:
@@ -108,6 +123,12 @@ class Simulator:
         after=read("clk")
         from .logic import possible_edge
         edge=possible_edge(before,after)
+        if self.design.execution_contract in ("ac8-v2","ac16-v1"):
+            if edge!="0":
+                from .cpu_extended import guard
+                try:guard(self.design,read,edge)
+                except ValueError as e:self._fail("CPU_UNKNOWN_CONTROL",str(e))
+            return
         if edge=="0" or read("rst").text=="1" or read("halted").text=="1":
             return
         status={k:read(k).number for k in ("pc","opcode","operand","z","valid","halted","active","write","rst")}
@@ -136,7 +157,10 @@ class Simulator:
             batch[key[2]]=self.pending.pop(key)
         if self.events+len(batch)>design.config.get("max_events",100000):
             self._fail("EVENT_LIMIT","driver update count exceeded")
+        marker=batch.pop("!fault",None)
         affected={self.driver_net[k] for k in batch}
+        fault_net=self.design.aliases[self.fault.target] if self.fault and self.fault.kind!="delay" else None
+        if fault_net is not None and (marker is not None or self.queue_initial):affected.add(fault_net)
         projected={}; changes=[]; diagnostics=[]; scheduled={}
         def stage(tick,delta,driver,value):
             if tick>MAX_TICK:self._fail("TIME_LIMIT","event beyond supported tick range")
@@ -149,8 +173,10 @@ class Simulator:
                     stage(t+dt,0,driver,Bits("0" if v.text=="1" else "1"))
         trace_bytes=self.trace_bytes
         for net in sorted(affected):
-            drivers=[batch.get(k,self.driver_values[k]) for k in design.drivers[net]]
-            val=resolve(design.widths[net],drivers); old=self.values[net]
+            drivers=[batch.get(k,self.driver_values[k]) for k in design.drivers.get(net,())]
+            val=self._resolve(design.widths[net],drivers)
+            if net==fault_net:val=self.fault.apply(val,t)
+            old=self.values[net]
             if any("0" in col and "1" in col for col in zip(*(x.text for x in drivers))):
                 diagnostics.append(("CONTENTION",t,d,net))
             if val!=old:
@@ -165,7 +191,7 @@ class Simulator:
         for k in sorted(impacted):
             n=design.nodes[k]
             inputs={pin:projected.get(net,self.values[net]) for pin,net in n.inputs.items()}
-            out,state,diag=evaluate(n.kind,n.params,inputs,self.states[k],self.previous.get(k,Bits("X")),self.initialized)
+            out,state,diag=self._evaluate(n.kind,n.params,inputs,self.states[k],self.previous.get(k,Bits("X")),self.initialized)
             updates[k]=state
             if "clk" in inputs: clocks[k]=inputs["clk"]
             diagnostics.extend((code,t,d,k) for code in diag)
@@ -173,7 +199,7 @@ class Simulator:
                 driver=k+"."+pin
                 if self.last_output.get(driver)==v: continue
                 outputs[driver]=v
-                delay=n.params.get("delay",0)
+                delay=self.fault.delay if self.fault and self.fault.kind=="delay" and k==self.fault.target else n.params.get("delay",0)
                 stage(t+delay,0 if delay else d+1,driver,v)
         new_count=sum(key not in self.pending for key in scheduled)
         if len(self.pending)+new_count>max(100000,design.config.get("max_events",100000)):
@@ -183,7 +209,7 @@ class Simulator:
         # Commit phase: every resource and CPU guard above has passed.
         self.driver_values.update(batch);self.values.update(projected)
         self.states.update(updates);self.previous.update(clocks)
-        self.last_output.update(outputs);self.events+=len(batch)
+        self.last_output.update(outputs);self.events+=len(batch)+int(marker is not None)
         self.trace_bytes=trace_bytes;self.queue_initial=False
         self.diagnostics.extend(diagnostics)
         for c in changes:
@@ -266,7 +292,7 @@ class Simulator:
     def trace_data(self):
         return {"design_hash":self.design.hash,"tick_unit":self.design.config.get("tick_unit","ns"),
             "complete":self.complete,"settled":self.settled,"last_settled_tick":self.last_settled_tick,"until":self.tick,"initial":dict(self.initial_values),"aliases":dict(self.design.aliases),
-            "execution_hash":digest({"config":dict(self.design.config),"stimuli":sorted((t,driver,v.text) for (t,driver),v in self.seen_stim.items())}),
+            "execution_hash":digest({"config":dict(self.design.config),"stimuli":sorted((t,driver,v.text) for (t,driver),v in self.seen_stim.items()),**({"fault":asdict(self.fault)} if self.fault else {})}),
             "changes":[asdict(x) for x in self.trace],"diagnostics":list(self.diagnostics)}
 
     def trace_hash(self):
