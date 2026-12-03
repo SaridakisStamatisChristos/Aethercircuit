@@ -235,17 +235,18 @@ class Simulator:
         i=bisect_right(self.trace_keys[net],(tick,100000 if delta is None else delta))
         return self.by_net[net][i-1].new if i else self.initial_values[net]
 
-    def trace_window(self,signal,start,end):
+    def trace_window(self,signal,start,end,limit=None):
         integer(start,0,self.tick,"start");integer(end,start,self.tick,"end")
         net=self.design.aliases[signal];keys=self.trace_keys[net]
         a=bisect_left(keys,(start,0));b=bisect_right(keys,(end,100000))
+        if limit is not None and b-a>limit:raise ValueError(f"trace window exceeds {limit} transitions; zoom in")
         return self.by_net[net][a:b]
 
     def trace_data(self):
         return {"design_hash":self.design.hash,"tick_unit":self.design.config.get("tick_unit","ns"),
-            "complete":self.complete,"settled":self.settled,"last_settled_tick":self.last_settled_tick,"until":self.tick,"initial":self.initial_values,"aliases":dict(self.design.aliases),
+            "complete":self.complete,"settled":self.settled,"last_settled_tick":self.last_settled_tick,"until":self.tick,"initial":dict(self.initial_values),"aliases":dict(self.design.aliases),
             "execution_hash":digest({"config":dict(self.design.config),"stimuli":sorted((t,driver,v.text) for (t,driver),v in self.seen_stim.items())}),
-            "changes":[asdict(x) for x in self.trace],"diagnostics":self.diagnostics}
+            "changes":[asdict(x) for x in self.trace],"diagnostics":list(self.diagnostics)}
 
     def trace_hash(self):
         return digest(self.trace_data())

@@ -1,0 +1,110 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "design_hash",
+    "execution_hash",
+    "tick_unit",
+    "complete",
+    "settled",
+    "last_settled_tick",
+    "until",
+    "initial",
+    "aliases",
+    "changes",
+    "diagnostics"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "design_hash": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "execution_hash": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "tick_unit": {
+      "enum": [
+        "s",
+        "ms",
+        "us",
+        "ns",
+        "ps",
+        "fs"
+      ]
+    },
+    "complete": {
+      "type": "boolean"
+    },
+    "settled": {
+      "type": "boolean"
+    },
+    "last_settled_tick": {
+      "type": "integer",
+      "minimum": -1,
+      "maximum": 9007199254740991
+    },
+    "until": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "initial": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^[01XZ]{1,4096}$"
+      }
+    },
+    "aliases": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "changes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "tick",
+          "delta",
+          "signal",
+          "old",
+          "new"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "tick": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "delta": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000
+          },
+          "signal": {
+            "type": "string"
+          },
+          "old": {
+            "type": "string",
+            "pattern": "^[01XZ]{1,4096}$"
+          },
+          "new": {
+            "type": "string",
+            "pattern": "^[01XZ]{1,4096}$"
+          }
+        }
+      }
+    },
+    "diagnostics": {
+      "type": "array",
+      "items": {
+        "type": "array"
+      }
+    }
+  }
+}

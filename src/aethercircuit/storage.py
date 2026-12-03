@@ -2,7 +2,7 @@
 import os
 import tempfile
 from pathlib import Path,PureWindowsPath
-from .model import canonical,validate_project,load_project,digest
+from .model import canonical,canonical_project,validate_project,load_project,project_hash
 
 def workspace_path(root,relative):
     root=Path(root).resolve(strict=True)
@@ -34,19 +34,19 @@ def atomic_write(path,data,overwrite=True):
     finally:
         if os.path.exists(tmp):os.unlink(tmp)
 
-def save_project(path,project,expected_revision=None):
+def save_project(path,project,expected_revision=None,*,overwrite=True):
     validate_project(project)
     path=Path(path)
-    if expected_revision is not None and (not path.exists() or digest(load_project(path))!=expected_revision):
+    if expected_revision is not None and (not path.exists() or project_hash(load_project(path))!=expected_revision):
         raise ValueError("STALE_REVISION")
-    atomic_write(path,canonical(project)+b"\n")
-    return digest(project)
+    atomic_write(path,canonical_project(project)+b"\n",overwrite=overwrite)
+    return project_hash(project)
 
 def export_bundle(project,path,workspace,overwrite=False):
     import io,zipfile,hashlib
     from .model import MAX_BYTES
     validate_project(project)
-    payload={"project.acircuit.json":canonical(project)}
+    payload={"project.acircuit.json":canonical_project(project)}
     for a in project.get("assets",[]):
         source=workspace_path(workspace,a["path"])
         if source.stat().st_size>MAX_BYTES:raise ValueError("asset size cap")
@@ -62,7 +62,7 @@ def export_bundle(project,path,workspace,overwrite=False):
             z.writestr(info,v)
     atomic_write(path,buffer.getvalue(),overwrite)
 
-def load_bundle(path):
+def _load_bundle(path):
     import zipfile,hashlib,stat
     from .model import MAX_BYTES,loads
     path=Path(path)
@@ -71,14 +71,16 @@ def load_bundle(path):
         infos=z.infolist()
         if len(infos)>130 or sum(i.file_size for i in infos)>MAX_BYTES:raise ValueError("bundle expansion cap")
         names=[i.filename for i in infos]
-        if len(names)!=len(set(names)):raise ValueError("duplicate bundle member")
+        if len(names)!=len(set(n.casefold() for n in names)):raise ValueError("duplicate or case-colliding bundle member")
+        if not {"manifest.json","project.acircuit.json"}<=set(names):raise ValueError("bundle missing required member")
         for i in infos:
             n=i.filename
             if n not in ("manifest.json","project.acircuit.json") and not n.startswith("assets/"):raise ValueError("unknown bundle member")
             if n.startswith("/") or "\\" in n or any(not part or part in (".","..") or ":" in part for part in n.split("/")) or stat.S_ISLNK(i.external_attr>>16):
                 raise ValueError("unsafe bundle member")
         manifest=loads(z.read("manifest.json").decode())
-        if set(manifest)!=set(names)-{"manifest.json"}:raise ValueError("manifest mismatch")
+        if not isinstance(manifest,dict) or set(manifest)!=set(names)-{"manifest.json"}:raise ValueError("manifest mismatch")
+        if any(not isinstance(v,str) or len(v)!=64 or any(c not in "0123456789abcdef" for c in v) for v in manifest.values()):raise ValueError("invalid manifest hash")
         data={n:z.read(n) for n in manifest}
         for n,b in data.items():
             if hashlib.sha256(b).hexdigest()!=manifest[n]:raise ValueError("bundle digest mismatch")
@@ -88,3 +90,34 @@ def load_bundle(path):
         for a in project.get("assets",[]):
             if hashlib.sha256(data["assets/"+a["path"]]).hexdigest()!=a["sha256"]:raise ValueError("asset digest mismatch")
         return project,{k[7:]:v for k,v in data.items()}
+
+def load_bundle(path):
+    import zipfile
+    try:return _load_bundle(path)
+    except (zipfile.BadZipFile,RuntimeError,UnicodeError,KeyError) as e:
+        raise ValueError(f"invalid project bundle: {e}") from e
+
+
+def import_bundle(path,workspace,name):
+    """Import into a new workspace directory. Validate everything before writing.
+
+    The destination is exclusively created; on failure only this newly created
+    directory is removed. No existing project or asset is overwritten.
+    """
+    import shutil
+    project,assets=load_bundle(path)
+    dest=workspace_path(workspace,name)
+    if dest.parent!=Path(workspace).resolve():raise ValueError("import name must be one directory")
+    dest.mkdir(exist_ok=False)
+    try:
+        # Project asset paths are relative to the imported project directory.
+        for relative,data in sorted(assets.items()):
+            target=workspace_path(dest,relative)
+            if target==dest/"project.acircuit.json":raise ValueError("asset collides with project filename")
+            target.parent.mkdir(parents=True,exist_ok=True)
+            atomic_write(target,data,overwrite=False)
+        save_project(dest/"project.acircuit.json",project,overwrite=False)
+    except BaseException:
+        shutil.rmtree(dest)
+        raise
+    return dest/"project.acircuit.json"

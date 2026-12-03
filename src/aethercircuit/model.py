@@ -3,7 +3,8 @@ import json
 import hashlib
 import re
 import math
-from pathlib import Path
+from pathlib import Path,PureWindowsPath
+from copy import deepcopy
 from .logic import integer
 from .components import ports
 
@@ -160,9 +161,14 @@ def validate_project(p):
     if p.get("metadata",{}).get("execution_contract") not in (None,"cpu8-v1"):
         raise ValueError("unsupported execution contract")
     if "assets" in p:
+        paths=set()
         for a in seq(p["assets"],128):
             keys(a,("path","sha256"))
             if not isinstance(a["path"],str) or not re.fullmatch(r"[a-zA-Z0-9_.-]+(?:/[a-zA-Z0-9_.-]+)*",a["path"]) or any(part in (".","..") for part in a["path"].split("/")):raise ValueError("invalid asset path")
+            if any(PureWindowsPath(part).is_reserved() or part.endswith(".") for part in a["path"].split("/")):raise ValueError("nonportable asset path")
+            folded=a["path"].casefold()
+            if folded in paths:raise ValueError("duplicate or case-colliding asset path")
+            paths.add(folded)
             if not isinstance(a["sha256"],str) or not re.fullmatch(r"[a-f0-9]{64}",a["sha256"]):raise ValueError("invalid asset digest")
     if "presentation" in p:
         from .presentation import validate_presentation
@@ -228,3 +234,42 @@ def design_hash(p):
     contract=p.get("metadata",{}).get("execution_contract")
     if contract is not None:data["execution_contract"]=contract
     return digest(data)
+
+def canonical_project(project):
+    """Normalize unordered electrical collections; preserve default bench and track order."""
+    p=deepcopy(project)
+    p["modules"].sort(key=lambda m:m["id"])
+    for mod in p["modules"]:
+        for key in ("ports","instances","nets"):mod[key].sort(key=lambda x:x["id"])
+        for n in mod["nets"]:n["endpoints"].sort()
+    for b in p["testbenches"]:
+        b["stimuli"].sort(key=canonical)
+        b["expect"].sort(key=canonical)
+    for layout in p["layout"].values():
+        for group in layout.get("groups",{}).values():group.sort()
+    if "assets" in p:p["assets"].sort(key=lambda a:a["path"])
+    return canonical(p)
+
+
+def project_hash(p):
+    return hashlib.sha256(canonical_project(p)).hexdigest()
+
+
+def layout_hash(p):
+    return digest({"layout":p["layout"],"presentation":p.get("presentation",{}),
+                   "name":p["name"],"assets":sorted(p.get("assets",[]),key=lambda a:a["path"])})
+
+
+def execution_hash(p,bench=None):
+    data={"design":design_hash(p),"simulation":p["simulation"]}
+    if bench is not None:
+        data["until"]=bench["until"]
+        rows=expand_stimuli(bench["stimuli"],bench["until"])
+        data["stimuli"]=sorted({(x["tick"],x["driver"],x["value"]) for x in rows})
+    return digest(data)
+
+
+def migrate_project(p):
+    """Version dispatcher. V1 is the only published format; do not guess older formats."""
+    validate_project(p)
+    return loads(canonical_project(p))

@@ -6,27 +6,43 @@ import shutil
 import sys
 import subprocess
 from pathlib import Path
-from .model import load_project,indexed
+from .model import load_project,indexed,project_hash,layout_hash,execution_hash,migrate_project
 from .compiler import compile_design
 from .sim import Simulator,SimulationError
-from .lab import run_testbench,truth_table,export_trace,AssertionFailure
+from .lab import run_testbench,truth_table,export_trace,AssertionFailure,inspect_net
 from .render import scene,svg,raster,waveform,render_frame
-from .storage import atomic_write
+from .storage import atomic_write,save_project,export_bundle,import_bundle,load_bundle
 
 def doctor():
     return {"python":platform.python_version(),"platform":platform.platform(),"ffmpeg":shutil.which("ffmpeg"),"ffprobe":shutil.which("ffprobe"),"workspace_writable":__import__("os").access(Path.cwd(),__import__("os").W_OK)}
 
 def main(argv=None):
-    p=argparse.ArgumentParser(prog="aethercircuit")
+    argv=list(sys.argv[1:] if argv is None else argv)
+    json_mode="--json" in argv;argv=[x for x in argv if x!="--json"]
+    class Parser(argparse.ArgumentParser):
+        def error(self,message):
+            if json_mode:self.exit(2,json.dumps({"code":"INVALID_ARGUMENT","message":message})+"\n")
+            super().error(message)
+    p=Parser(prog="aethercircuit");p.add_argument("--json",action="store_true",help="machine-readable diagnostics")
+    def failure(code,message,exit_code,**extra):
+        print(json.dumps({"code":code,"message":str(message),**extra}) if json_mode else str(message),file=sys.stderr)
+        return exit_code
     sub=p.add_subparsers(dest="command",required=True)
     sub.add_parser("doctor")
     st=sub.add_parser("studio");st.add_argument("--workspace",default="./workspace");st.add_argument("--port",type=int,default=8765)
     v=sub.add_parser("validate"); v.add_argument("project")
+    ins=sub.add_parser("inspect");ins.add_argument("project");ins.add_argument("--signal",required=True)
+    mig=sub.add_parser("migrate");mig.add_argument("project");mig.add_argument("--output",required=True);mig.add_argument("--overwrite",action="store_true")
+    bun=sub.add_parser("bundle");bs=bun.add_subparsers(dest="action",required=True)
+    be=bs.add_parser("export");be.add_argument("project");be.add_argument("--output",required=True);be.add_argument("--workspace",default=".");be.add_argument("--overwrite",action="store_true")
+    bi=bs.add_parser("import");bi.add_argument("bundle");bi.add_argument("--workspace",required=True);bi.add_argument("--name",required=True)
+    bv=bs.add_parser("inspect");bv.add_argument("bundle")
     s=sub.add_parser("simulate");s.add_argument("project");s.add_argument("--until",type=int,required=True);s.add_argument("--trace");s.add_argument("--bench")
     t=sub.add_parser("test");t.add_argument("project");t.add_argument("--bench",required=True)
     tt=sub.add_parser("truth-table");tt.add_argument("project");tt.add_argument("--inputs",required=True);tt.add_argument("--outputs",required=True);tt.add_argument("--until",type=int,default=0)
     for name,formats in (("export",["svg","png"]),("waveform",["svg","png","vcd","csv","json"]),("render",["mp4"])):
         e=sub.add_parser(name);e.add_argument("project");e.add_argument("--format",choices=formats,default=formats[0]);e.add_argument("--output",required=True);e.add_argument("--until",type=int,default=None);e.add_argument("--bench");e.add_argument("--module");e.add_argument("--theme",choices=["dark","light","textbook","cinematic"],default="dark");e.add_argument("--width",type=int,default=1280);e.add_argument("--height",type=int,default=720);e.add_argument("--overwrite",action="store_true")
+        if name=="waveform":e.add_argument("--signals",help="comma-separated qualified signal names")
         if name=="render":e.add_argument("--fps",type=int,default=24);e.add_argument("--frames",type=int,default=48);e.add_argument("--presentation");e.add_argument("--audio")
     cpu=sub.add_parser("cpu8-run");cpu.add_argument("project");cpu.add_argument("--limit",type=int,default=256)
     ex=sub.add_parser("examples");ex.add_argument("action",choices=["list"]);ex.add_argument("--root",default="examples")
@@ -39,12 +55,22 @@ def main(argv=None):
             serve(args.workspace,args.port);return 0
         if args.command=="examples":
             print("\n".join(str(x) for x in sorted(Path(args.root).rglob("*.acircuit.json"))));return 0
+        if args.command=="bundle":
+            if args.action=="export":export_bundle(load_project(args.project),args.output,args.workspace,args.overwrite);print(args.output)
+            elif args.action=="import":print(import_bundle(args.bundle,args.workspace,args.name))
+            else:
+                project,assets=load_bundle(args.bundle);print(json.dumps({"project_hash":project_hash(project),"assets":sorted(assets)}))
+            return 0
         project=load_project(args.project);design=compile_design(project)
+        if args.command=="migrate":save_project(args.output,migrate_project(project),overwrite=args.overwrite);print(args.output);return 0
+        if args.command=="inspect":
+            signal=args.signal if "/" in args.signal else project["top_module"]+"/"+args.signal
+            print(json.dumps(inspect_net(design,signal),indent=2));return 0
         if args.command=="cpu8-run":
             from .cpu8 import retirements
             print(json.dumps(list(retirements(project,args.limit)),indent=2));return 0
         if args.command=="validate":
-            print(json.dumps({"design_hash":design.hash,"nodes":len(design.nodes),"diagnostics":design.diagnostics}));return 0
+            print(json.dumps({"design_hash":design.hash,"project_hash":project_hash(project),"layout_hash":layout_hash(project),"execution_hash":execution_hash(project),"nodes":len(design.nodes),"diagnostics":design.diagnostics}));return 0
         if args.command=="truth-table":
             qualify=lambda s:[x if "/" in x else project["top_module"]+"/"+x for x in s.split(",")]
             print(json.dumps(list(truth_table(design,qualify(args.inputs),qualify(args.outputs),args.until)),indent=2));return 0
@@ -67,24 +93,25 @@ def main(argv=None):
                 raise ValueError("only the default lesson presentation is implemented")
             result=render_video(project,sim,output,fps=args.fps,frames=args.frames,width=args.width,height=args.height,theme=args.theme,module=args.module,overwrite=args.overwrite,audio=args.audio)
             print(json.dumps(result,indent=2));return 0
+        signals=args.signals.split(",") if getattr(args,"signals",None) else None
         if args.format in ("json","csv","vcd"):
-            data=export_trace(sim,args.format).encode()
+            data=export_trace(sim,args.format,signals).encode()
         else:
             import io
-            pic=waveform(sim,width=args.width,height=args.height,theme=args.theme) if args.command=="waveform" else render_frame(project,sim,until,module=args.module,width=args.width,height=args.height,theme=args.theme)
+            pic=waveform(sim,signals,width=args.width,height=args.height,theme=args.theme) if args.command=="waveform" else render_frame(project,sim,until,module=args.module,width=args.width,height=args.height,theme=args.theme)
             if args.format=="svg":data=svg(pic).encode()
             else:
                 buf=io.BytesIO();raster(pic).save(buf,format="PNG");data=buf.getvalue()
         atomic_write(output,data,overwrite=args.overwrite)
         print(str(output));return 0
     except AssertionFailure as e:
-        print(json.dumps({"pass":False,"failures":e.failures}),file=sys.stderr);return 1
+        print(json.dumps({"pass":False,"code":"ASSERTION_FAILED","failures":e.failures}),file=sys.stderr);return 1
     except SimulationError as e:
-        print(str(e),file=sys.stderr);return 3
+        return failure(e.code,e,3,tick=e.tick,detail=e.detail)
     except (ValueError,KeyError,TypeError) as e:
-        print(str(e),file=sys.stderr);return 2
+        return failure("INVALID_INPUT",e,2)
     except (OSError,subprocess.SubprocessError) as e:
-        print(str(e),file=sys.stderr);return 4
+        return failure("DEPENDENCY_OR_IO",e,4)
 
 if __name__=="__main__":
     raise SystemExit(main())

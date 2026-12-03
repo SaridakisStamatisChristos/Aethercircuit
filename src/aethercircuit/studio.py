@@ -14,7 +14,7 @@ from .lab import export_trace,run_testbench,AssertionFailure
 from .logic import integer
 from .render import pin_layout,svg,scene,waveform
 from .storage import workspace_path,save_project,atomic_write
-from .model import load_project,canonical
+from .model import load_project,canonical,project_hash
 
 def empty_project():
     return {"schema_version":1,"project_id":"untitled","name":"Untitled circuit","top_module":"main",
@@ -67,19 +67,20 @@ class Studio:
 
     def edit(self,p,rev):
         self._check(rev);validate_project(p)
-        self._history_push(self.undo,self.project);self.redo=[]
         atomic_write(self.recovery_path,canonical(p))
+        self._history_push(self.undo,self.project);self.redo=[]
         self.project=deepcopy(p);self.revision+=1
         return self.snapshot()
 
     def history(self,rev,redo=False):
         self._check(rev);a,b=(self.redo,self.undo) if redo else (self.undo,self.redo)
         if a:
-            self._history_push(b,self.project);atomic_write(self.recovery_path,canonical(a[-1]));self.project=a.pop();self.revision+=1
+            atomic_write(self.recovery_path,canonical(a[-1]));self._history_push(b,self.project);self.project=a.pop();self.revision+=1
         return self.snapshot()
 
     def new(self,rev,p=None):
-        self._check(rev);self.project=deepcopy(p or empty_project());validate_project(self.project)
+        self._check(rev);candidate=deepcopy(p if p is not None else empty_project());validate_project(candidate)
+        self.project=candidate
         self.revision+=1;self.undo=[];self.redo=[];self.filename=None;self.saved_revision=None;self.job=None
         self.recovery_path.unlink(missing_ok=True)
         return self.snapshot()
@@ -89,14 +90,14 @@ class Studio:
         if not name.endswith(".acircuit.json"):raise ValueError("expected .acircuit.json")
         # A newly selected existing file is never silently overwritten.
         if p.exists() and self.filename!=name:raise Conflict("FILE_EXISTS")
-        if self.filename==name and p.exists() and self.saved_revision!=digest(load_project(p)):raise Conflict("FILE_CHANGED_ON_DISK")
-        self.saved_revision=save_project(p,self.project,self.saved_revision if p.exists() else None);self.filename=name
+        if self.filename==name and (not p.exists() or self.saved_revision!=project_hash(load_project(p))):raise Conflict("FILE_CHANGED_ON_DISK")
+        self.saved_revision=save_project(p,self.project,self.saved_revision if p.exists() else None,overwrite=p.exists());self.filename=name
         self.recovery_path.unlink(missing_ok=True)
         return self.snapshot()
 
     def open(self,name,rev):
         p=load_project(workspace_path(self.workspace,name));self.new(rev,p)
-        self.filename=name;self.saved_revision=digest(p);return self.snapshot()
+        self.filename=name;self.saved_revision=project_hash(p);return self.snapshot()
 
     def geometry(self,module):
         boxes,anchors=pin_layout(self.project,module)
@@ -144,14 +145,21 @@ class Studio:
             j["state"]="failed";j["error"]=str(e)
         return self.status()
 
+    def test_bench(self,rev,bench):
+        self._check(rev);project=deepcopy(self.project);b=indexed(project["testbenches"])[bench]
+        failures=[]
+        try:s=run_testbench(compile_design(project),b)
+        except AssertionFailure as e:s=e.sim;failures=e.failures
+        self.job_id+=1;self.job={"id":self.job_id,"revision":rev,"project":project,"sim":s,"until":b["until"],"state":"done","error":None}
+        return {"pass":not failures,"failures":failures,"trace_hash":s.trace_hash(),"job":self.status()}
+
     def trace(self,signal,start,end):
         if not self.job:raise ValueError("no run")
         s=self.job["sim"];start=integer(start,0,s.tick,"start");end=integer(end,start,s.tick,"end")
         if signal not in s.design.aliases:raise ValueError("unknown signal")
         net=s.design.aliases[signal]
-        changes=[{"tick":x.tick,"delta":x.delta,"value":x.new} for x in s.trace_window(signal,start,end)]
-        if len(changes)>20000:raise ValueError("trace window exceeds 20000 transitions; zoom in")
-        return {"initial":s.value_at(signal,start),"changes":changes,"value":s.value_at(signal,end)}
+        changes=[{"tick":x.tick,"delta":x.delta,"value":x.new} for x in s.trace_window(signal,start,end,limit=20000)]
+        return {"initial":s.value_at(signal,start),"changes":changes,"value":s.value_at(signal,end),"settled":s.settled}
 
 def make_server(workspace,port=8765):
     state=Studio(workspace);token=secrets.token_urlsafe(32)
@@ -205,8 +213,7 @@ def make_server(workspace,port=8765):
                 elif p=="/api/v1/job":data=state.action(b["id"],b["action"])
                 elif p=="/api/v1/trace":data=state.trace(b["signal"],b["start"],b["end"])
                 elif p=="/api/v1/bench":
-                    state._check(b["revision"]);s=run_testbench(compile_design(state.project),indexed(state.project["testbenches"])[b["bench"]])
-                    data={"pass":True,"trace_hash":s.trace_hash()}
+                    data=state.test_bench(b["revision"],b["bench"])
                 elif p=="/api/v1/waveform":
                     if not state.job:raise ValueError("no run")
                     data={"svg":svg(waveform(state.job["sim"],b.get("signals"),theme=b.get("theme","dark"),start=b.get("start",0),end=b.get("end")))}
@@ -215,7 +222,7 @@ def make_server(workspace,port=8765):
                     data={"svg":svg(scene(state.project,vals,module=b["module"],theme=b.get("theme","dark")))}
                 elif p=="/api/v1/export":
                     if not state.job:raise ValueError("no run")
-                    data={"text":export_trace(state.job["sim"],b["format"])}
+                    data={"text":export_trace(state.job["sim"],b["format"],b.get("signals"))}
                 else:self.reply(404,{"error":"not found"});return
                 self.reply(200,data)
             except Conflict as e:self.reply(409,{"error":str(e)})
