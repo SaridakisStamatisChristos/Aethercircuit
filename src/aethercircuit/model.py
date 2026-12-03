@@ -222,7 +222,8 @@ def load_project(path):
     path=Path(path)
     if path.stat().st_size>MAX_BYTES:
         raise ValueError("project too large")
-    return validate_project(loads(path.read_text(encoding="utf-8")))
+    p=validate_project(loads(path.read_text(encoding="utf-8")))
+    return loads(canonical_project(p).decode("utf-8"))
 
 def design_hash(p):
     mods=[]

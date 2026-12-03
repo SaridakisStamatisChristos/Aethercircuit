@@ -30,20 +30,16 @@ function color(v){return v.includes("X")?"var(--x)":v.includes("Z")?"var(--z)":v
 function draw(){
  if(!geometry)return;
  const m=current(),g=$("drawing");g.replaceChildren();if(!m)return;
- const pinMap=new Map(geometry.pins.map(p=>[p.instance+"|"+p.pin,p]));
  for(const n of m.nets){
-   const pts=n.endpoints.map(e=>pinMap.get(e.join("|"))).filter(Boolean);if(pts.length<2)continue;
-   const value=netValue(n),stroke=color(value),trunk=pts.reduce((a,p)=>a+p.x+(p.direction==="out"?20:-20),0)/pts.length,ys=pts.map(p=>p.y);
+   const route=geometry.routes[n.id];if(!route?.segments.length)continue;
+   const value=netValue(n),stroke=color(value);
    const attrs={class:"wire"+(selected?.kind==="net"&&selected.id===n.id?" selected":""),"data-net":n.id,stroke,"stroke-width":n.width>1?4:2};
-   if(/[XZ]/.test(value))attrs["stroke-dasharray"]="6 5";
+   if(/[XZ]/.test(value)||route.warnings.length)attrs["stroke-dasharray"]="6 5";
    const wire=el("g",{"data-net":n.id});
-   const route=state.project.layout[moduleId]?.routes?.[n.id];
-   if(pts.length===2&&route?.length){wire.append(el("polyline",{...attrs,points:[[pts[0].x,pts[0].y],...route,[pts[1].x,pts[1].y]].map(p=>p.join(",")).join(" ")}));}
-   else{
-   wire.append(el("line",{...attrs,x1:trunk,y1:Math.min(...ys),x2:trunk,y2:Math.max(...ys)}));
-   for(const p of pts){wire.append(el("line",{...attrs,x1:p.x,y1:p.y,x2:trunk,y2:p.y}));if(pts.length>2)wire.append(el("circle",{cx:trunk,cy:p.y,r:4,fill:stroke,"data-net":n.id}));}
-   }
-   wire.append(el("text",{x:trunk+5,y:Math.min(...ys)-6,fill:stroke,"font-size":11,"data-net":n.id},n.id+" "+value.slice(0,20)));
+   for(const [a,b] of route.segments)wire.append(el("line",{...attrs,x1:a[0],y1:a[1],x2:b[0],y2:b[1]}));
+   for(const [x,y] of route.junctions)wire.append(el("circle",{cx:x,cy:y,r:4,fill:stroke,"data-net":n.id}));
+   if(route.label)wire.append(el("text",{x:route.label[0],y:route.label[1]+10,fill:stroke,"font-size":11,"data-net":n.id},n.id+" "+value.slice(0,20)));
+   wire.append(el("title",{},n.id+" ["+n.width+"] "+value+(route.warnings.length?" · "+route.warnings.join(", "):"")));
    wire.onclick=e=>{e.stopPropagation();selected={kind:"net",id:n.id};inspect();draw();};g.append(wire);
  }
  for(const i of m.instances){
@@ -57,7 +53,7 @@ function draw(){
      const c=el("circle",{cx:p.x,cy:p.y,r:6,class:"pin"+(active?" selected":""),"data-instance":p.instance,"data-pin":p.pin,tabindex:0,role:"button","aria-label":i.id+" "+p.pin+" "+p.width+" bit "+p.direction});
      c.append(el("title",{},p.pin+" ["+p.width+"] "+p.direction));c.onclick=e=>{e.stopPropagation();connect(p).catch(error);};
      c.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();connect(p).catch(error);}};
-     group.append(c);group.append(el("text",{x:p.x+(p.direction==="out"?-9:9),y:p.y+4,"text-anchor":p.direction==="out"?"end":"start",class:"node-text","font-size":11},p.pin+(p.width>1?"["+p.width+"]":"")));
+     group.append(c);group.append(el("text",{x:p.x-p.dx*9,y:p.y+(p.dy===1?-8:p.dy===-1?16:4),"text-anchor":p.dx===1?"end":p.dx===-1?"start":"middle",class:"node-text","font-size":11},p.pin+(p.width>1?"["+p.width+"]":"")));
    }g.append(group);
  }
  for(const p of geometry.pins.filter(p=>p.instance==="@")){
@@ -81,7 +77,7 @@ async function refresh(){
  if(!state.project.modules.some(m=>m.id===moduleId))moduleId=state.project.top_module;
  $("project-name").textContent=state.project.name;$("revision").textContent="rev "+state.revision;
  $("modules").replaceChildren(...state.project.modules.map(m=>{const o=document.createElement("option");o.value=m.id;o.textContent=m.id;return o;}));$("modules").value=moduleId;
- geometry=await api("geometry",{module:moduleId});draw();inspect();palette();
+ geometry=await api("geometry",{module:moduleId});draw();inspect();palette();if(geometry.diagnostics.length)$("diagnostics").textContent=JSON.stringify(geometry.diagnostics,null,2);
 }
 async function change(mutator){
  if(editing)throw new Error("Edit already in progress");editing=true;

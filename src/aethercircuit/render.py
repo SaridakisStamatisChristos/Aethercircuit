@@ -27,32 +27,7 @@ class Scene:
     def circle(self,x,y,r,fill):
         self.items.append(("circle",x,y,r,fill))
 
-def pin_layout(project,module):
-    m=indexed(project["modules"])[module]
-    layout=project["layout"].get(module,{}).get("positions",{})
-    mods=indexed(project["modules"])
-    boxes={}; anchors={}
-    for i,inst in enumerate(sorted(m["instances"],key=lambda x:x["id"])):
-        iid=inst["id"]; x,y=layout.get(iid,[(i%5)*220,(i//5)*160])
-        ps=ports(inst["kind"],inst["params"]) if inst["kind"]!="module" else {p["id"]:Port(p["direction"],p["width"]) for p in mods[inst["params"]["module"]]["ports"]}
-        ins=[(p,v) for p,v in ps.items() if v.direction!="out"]
-        outs=[(p,v) for p,v in ps.items() if v.direction=="out"]
-        h=max(78,36+24*max(len(ins),len(outs)))
-        w=max(144,8*max([len(iid),len(inst["kind"])]+[len(p) for p in ps])+54)
-        boxes[iid]=(x,y,w,h,inst)
-        for side,group in ((0,ins),(1,outs)):
-            for j,(p,v) in enumerate(group):
-                anchors[(iid,p)]=(x+w*side,y+42+24*j,v.width,side)
-    # Boundary pins belong to the module, not to an electrical primitive.
-    left=min((b[0] for b in boxes.values()),default=0)-70
-    right=max((b[0]+b[2] for b in boxes.values()),default=200)+70
-    top=min((b[1] for b in boxes.values()),default=0)
-    counts={"in":0,"out":0,"inout":0}
-    for p in sorted(m["ports"],key=lambda p:p["id"]):
-        direction=p["direction"];j=counts[direction];counts[direction]+=1
-        side=1 if direction in ("in","inout") else 0
-        anchors[("@",p["id"])]=(left if side else right,top+42+32*j,p["width"],side)
-    return boxes,anchors
+from .geometry import geometry,pin_layout
 
 def scene(project,values=None,module=None,theme="dark",width=1280,height=720,caption="",camera=None):
     if theme not in THEMES:raise ValueError("unknown theme")
@@ -60,14 +35,17 @@ def scene(project,values=None,module=None,theme="dark",width=1280,height=720,cap
     bg,panel,ink,hi,lo,xcol,zcol=THEMES[theme];values=values or {}
     module=module or project["top_module"]
     m=indexed(project["modules"])[module]
-    boxes,anchors=pin_layout(project,module)
+    g=geometry(project,module);instances=indexed(m['instances'])
+    boxes={i:(*b,instances[i]) for i,b in g['boxes'].items()}
+    anchors={(p['instance'],p['pin']):(p['x'],p['y'],p['width'],int(p['direction']=='out')) for p in g['pins']}
     s=Scene(width,height,bg,[])
     s.text(30,24,project["name"][:110],ink,24)
     s.text(30,55,"DIGITAL LAB  /  "+module.upper(),hi,13)
     # Reserve bottom margin for legend/captions. Common coordinates are used for both backends.
     if boxes or anchors:
-        x0=min([b[0] for b in boxes.values()]+[a[0] for a in anchors.values()])-45;y0=min([b[1] for b in boxes.values()]+[a[1] for a in anchors.values()])-30
-        x1=max([b[0]+b[2] for b in boxes.values()]+[a[0] for a in anchors.values()])+45;y1=max([b[1]+b[3] for b in boxes.values()]+[a[1] for a in anchors.values()])+30
+        route_points=[pt for r in g["routes"].values() for seg in r["segments"] for pt in seg]
+        x0=min([b[0] for b in boxes.values()]+[a[0] for a in anchors.values()]+[p[0] for p in route_points])-45;y0=min([b[1] for b in boxes.values()]+[a[1] for a in anchors.values()]+[p[1] for p in route_points])-30
+        x1=max([b[0]+b[2] for b in boxes.values()]+[a[0] for a in anchors.values()]+[p[0] for p in route_points])+45;y1=max([b[1]+b[3] for b in boxes.values()]+[a[1] for a in anchors.values()]+[p[1] for p in route_points])+30
     else:x0=y0=0;x1=y1=100
     scale=min((width-60)/(x1-x0),(height-155)/(y1-y0))
     scale=min(scale,2.0)
@@ -86,34 +64,27 @@ def scene(project,values=None,module=None,theme="dark",width=1280,height=720,cap
             if i["kind"]=="module":walk(i["params"]["module"],path+"/"+i["id"],depth+1)
     if values:walk(project["top_module"],project["top_module"])
     prefix=paths[0] if len(paths)==1 else None
-    routes=project["layout"].get(module,{}).get("routes",{})
     for n in sorted(m["nets"],key=lambda x:x["id"]):
         value=values.get(prefix+"/"+n["id"],"Z"*n["width"]) if prefix else "Z"*n["width"]
         color=xcol if "X" in value else zcol if "Z" in value else hi if "1" in value else lo
-        pts=[anchors[tuple(e)] for e in n["endpoints"] if tuple(e) in anchors]
-        if len(pts)<2:continue
-        if len(pts)==2 and routes.get(n["id"]):
-            points=[pts[0][:2],*routes[n["id"]],pts[1][:2]]
-            for a,b in zip(points,points[1:]):line(a,b,color,3 if n["width"]>1 else 2,"X" in value or "Z" in value)
-            label(points[1][0]+5,points[1][1]-15,n["id"]+" "+value[:20],color,10)
-            continue
-        # A trunk is electrical only for this explicit net; crossings never merge.
-        trunk=round(sum(p[0]+(20 if p[3] else -20) for p in pts)/len(pts))
-        ys=[p[1] for p in pts]
-        dash="X" in value or "Z" in value
-        line((trunk,min(ys)),(trunk,max(ys)),color,3 if n["width"]>1 else 2,dash)
-        for px,py,pw,side in pts:
-            line((px,py),(trunk,py),color,3 if pw>1 else 2,dash)
-            if len(pts)>2:s.circle(*xy(trunk,py),max(2,3*scale),color)
-        label(trunk+5,min(ys)-15,n["id"]+"  "+(value if len(value)<=16 else value[:8]+"…"),color,10)
+        route=g["routes"][n["id"]];dash="X" in value or "Z" in value or bool(route["warnings"])
+        for a,b in route["segments"]:line(a,b,color,3 if n["width"]>1 else 2,dash)
+        for pt in route["junctions"]:s.circle(*xy(*pt),max(2,3*scale),color)
+        if route["label"]:
+            label(*route["label"],n["id"]+" "+(value if len(value)<=16 else value[:8]+"..."),color,10)
+    if g["diagnostics"]:
+        s.text(max(30,width-285),55,f'{len(g["diagnostics"])} layout/routing warnings',xcol,12)
     for iid,(x,y,w,h,inst) in boxes.items():
         px,py=xy(x,y);s.rect(px,py,w*scale,h*scale,panel,ink,max(1,1.4*scale))
         label(x+9,y+8,iid,ink,15);label(x+9,y+25,inst["kind"].upper(),hi,11)
-        for (nid,pin),(ax,ay,pw,side) in anchors.items():
-            if nid!=iid:continue
+        for p in g["pins"]:
+            if p["instance"]!=iid:continue
+            ax,ay,pw,dx,dy=p["x"],p["y"],p["width"],p["dx"],p["dy"]
             s.circle(*xy(ax,ay),max(2,3*scale),ink)
-            txt=pin+(f"[{pw}]" if pw>1 else "")
-            label(ax-len(txt)*6-8 if side else ax+8,ay-8,txt,ink,10)
+            txt=p["pin"]+(f"[{pw}]" if pw>1 else "")
+            lx=ax-len(txt)*6-8 if dx==1 else ax+8 if dx==-1 else ax-len(txt)*3
+            ly=ay-8 if dy==0 else ay-17 if dy==1 else ay+8
+            label(lx,ly,txt,ink,10)
     for (iid,pin),(ax,ay,pw,side) in anchors.items():
         if iid=="@":
             s.circle(*xy(ax,ay),max(3,5*scale),hi)

@@ -12,7 +12,8 @@ from .components import KINDS,ports
 from .sim import Simulator,SimulationError
 from .lab import export_trace,run_testbench,AssertionFailure
 from .logic import integer
-from .render import pin_layout,svg,scene,waveform
+from .render import svg,scene,waveform
+from .geometry import geometry,auto_layout
 from .storage import workspace_path,save_project,atomic_write
 from .model import load_project,canonical,project_hash
 
@@ -100,8 +101,7 @@ class Studio:
         self.filename=name;self.saved_revision=project_hash(p);return self.snapshot()
 
     def geometry(self,module):
-        boxes,anchors=pin_layout(self.project,module)
-        return {"boxes":{i:list(b[:4]) for i,b in boxes.items()},"pins":[{"instance":i,"pin":p,"x":x,"y":y,"width":w,"direction":"out" if side else "in"} for (i,p),(x,y,w,side) in anchors.items()]}
+        return geometry(self.project,module)
 
     def start(self,rev,until,bench=None):
         self._check(rev);project=deepcopy(self.project);design=compile_design(project)
@@ -207,6 +207,10 @@ def make_server(workspace,port=8765):
                 elif p=="/api/v1/save":data=state.save(b["name"],b["revision"])
                 elif p=="/api/v1/open":data=state.open(b["name"],b["revision"])
                 elif p=="/api/v1/geometry":data=state.geometry(b["module"])
+                elif p=="/api/v1/auto-layout":
+                    state._check(b["revision"]);q=deepcopy(state.project);mid=b["module"]
+                    q["layout"].setdefault(mid,{"positions":{}})["positions"]=auto_layout(q,mid)
+                    q["layout"][mid].pop("routes",None);data=state.edit(q,b["revision"])
                 elif p=="/api/v1/validate":
                     d=compile_design(state.project);data={"hash":d.hash,"diagnostics":d.diagnostics}
                 elif p=="/api/v1/start":data=state.start(b["revision"],b["until"],b.get("bench"))
