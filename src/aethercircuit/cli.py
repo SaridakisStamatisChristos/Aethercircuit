@@ -45,6 +45,7 @@ def main(argv=None):
         if name=="waveform":e.add_argument("--signals",help="comma-separated qualified signal names")
         if name=="render":e.add_argument("--fps",type=int,default=24);e.add_argument("--frames",type=int,default=48);e.add_argument("--presentation");e.add_argument("--audio")
     an=sub.add_parser("analyze");an.add_argument("job");an.add_argument("--output");an.add_argument("--csv");an.add_argument("--wave-comparison");an.add_argument("--overwrite",action="store_true")
+    hd=sub.add_parser("interchange");hd.add_argument("action",choices=["import-verilog","export-verilog","import-logisim","export-netlist","import-netlist","dot","diff","compare-icarus","capabilities"]);hd.add_argument("source",nargs="?");hd.add_argument("--output");hd.add_argument("--top");hd.add_argument("--other");hd.add_argument("--overwrite",action="store_true");hd.add_argument("--acknowledge-layout-loss",action="store_true")
     vv=sub.add_parser("verify-video");vv.add_argument("video")
     cpu=sub.add_parser("cpu8-run");cpu.add_argument("project");cpu.add_argument("--limit",type=int,default=256)
     ex=sub.add_parser("examples");ex.add_argument("action",choices=["list"]);ex.add_argument("--root")
@@ -68,6 +69,10 @@ def main(argv=None):
         if args.command=="analyze":
             from .analysis_cli import run_file
             result=run_file(args.job,args.output,args.overwrite,args.csv,args.wave_comparison)
+            print(json.dumps(result,indent=2));return 0
+        if args.command=="interchange":
+            from .interchange_cli import run
+            result=run(args.action,args.source,args.output,args.top,args.other,args.overwrite,args.acknowledge_layout_loss)
             print(json.dumps(result,indent=2));return 0
         if args.command=="verify-video":
             from .video import verify_render_manifest

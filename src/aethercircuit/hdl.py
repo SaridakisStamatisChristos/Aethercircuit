@@ -202,8 +202,7 @@ def export_verilog(project):
         text.append("module "+mnames[mid]+"("+", ".join(header)+");")
         for k,n in sorted(nets.items()):text.append("  wire "+decl(n["width"])+nn[k]+";")
         for p in sorted(m["ports"],key=lambda p:p["id"]):
-            a,b=pn[p["id"]],link["@",
-p["id"]]
+            a,b=pn[p["id"]],link["@",p["id"]]
             if p["direction"]=="in":a,b=b,a
             text.append(f"  assign {a} = {b};")
         for j,i in enumerate(sorted(m["instances"],key=lambda i:i["id"])):

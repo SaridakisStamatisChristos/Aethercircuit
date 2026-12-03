@@ -1,0 +1,30 @@
+name: Optional external HDL verification
+on:
+  push:
+    branches: ['feature/expansion-g-l']
+    paths:
+      - 'src/aethercircuit/hdl.py'
+      - 'src/aethercircuit/external.py'
+      - 'scripts/verify_icarus.py'
+      - '.github/workflows/expansion-tools.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  icarus:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install . -c constraints.txt
+      - run: sudo apt-get update && sudo apt-get install -y iverilog
+      - run: python scripts/verify_icarus.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: icarus-evidence
+          path: out/icarus-comparison.json
+          if-no-files-found: warn
