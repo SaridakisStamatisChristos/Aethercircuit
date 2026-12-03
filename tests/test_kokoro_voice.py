@@ -27,3 +27,14 @@ class KokoroContract(unittest.TestCase):
             self.assertFalse(p.exists())
             doc["segments"][0]["wav"]="foo.wav";doc["segments"][0]["voice"]="af_heart"
             with self.assertRaisesRegex(ValueError,"supplied WAV"):mix(doc,td,p)
+
+    def test_pinned_fork_installation_record(self):
+        import json
+        from aethercircuit.kokoro_voice import source_provenance,FORK_URL,FORK_COMMIT
+        with patch("aethercircuit.kokoro_voice.distribution") as dist:
+            record={"url":FORK_URL,"vcs_info":{"vcs":"git","commit_id":FORK_COMMIT}}
+            dist.return_value.read_text.return_value=json.dumps(record)
+            self.assertEqual(source_provenance()["commit"],FORK_COMMIT)
+            for bad in (None,"{}",json.dumps({**record,"url":"https://github.com/thewh1teagle/kokoro-onnx.git"}),json.dumps({**record,"vcs_info":{"vcs":"git","commit_id":"0"*40}}),"null","[]"):
+                dist.return_value.read_text.return_value=bad
+                with self.assertRaises(ValueError):source_provenance()

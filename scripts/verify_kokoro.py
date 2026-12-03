@@ -2,22 +2,24 @@
 import json,os,subprocess,sys,wave
 from pathlib import Path
 from unittest.mock import patch
-from aethercircuit.kokoro_voice import Voice,capabilities
+from aethercircuit.kokoro_voice import Voice,capabilities,FORK_URL,FORK_COMMIT,source_provenance
 from aethercircuit.narration import mix
 from aethercircuit.story import Story,read_document
 from aethercircuit.story_video import render_story
 from aethercircuit.video import verify_render_manifest
 
 out=Path("out");out.mkdir(exist_ok=True)
+assert source_provenance()=={"repository":FORK_URL,"commit":FORK_COMMIT,"record":"PEP 610"}
 root=Path("examples")
 doc=read_document(root/"stories/kokoro-narration.json")
 # Enforce no Python socket use inside synthesis, including phonemizer/model loading.
 with patch("socket.socket",side_effect=AssertionError("network forbidden during synthesis")):
-    audio=mix(doc,root,out/"kokoro-lesson.wav")
+    audio=mix(doc,root,out/"kokoro-narration.wav")
     voice=Voice()
     british,meta=voice.synth("Clock edges determine when registers update.","bf_emma",1.1)
 assert len(british)>2400 and meta["language"]=="en-gb"
 assert audio["samples"]==240000 and audio["rms"]>.005
+assert audio["segments"][0]["fingerprint"]["source"]["commit"]==FORK_COMMIT
 assert audio["segments"][0]["cache_hit"] is False and audio["segments"][1]["cache_hit"] is True
 assert audio["segments"][0]["source_sha256"]==audio["segments"][1]["source_sha256"]
 with wave.open(str(out/"kokoro-lesson.wav"),"rb") as f:assert (f.getframerate(),f.getnframes(),f.getnchannels())==(24000,240000,1)

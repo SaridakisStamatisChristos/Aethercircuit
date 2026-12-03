@@ -1,11 +1,12 @@
 """Explicit local-only Kokoro ONNX CPU narration, pinned compatible model assets."""
 import math
+import json
 import os
 import re
 import hashlib
 import tempfile
 from pathlib import Path
-from importlib.metadata import version,PackageNotFoundError
+from importlib.metadata import version,distribution,PackageNotFoundError
 from collections import OrderedDict
 from .model import digest
 from .video import file_hash
@@ -15,6 +16,8 @@ MODEL_FILES={
     "voices-v1.0.bin":"bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d",
 }
 BASE="https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/"
+FORK_URL="https://github.com/SaridakisStamatisChristos/kokoro-onnx.git"
+FORK_COMMIT="3596b26764286a7de9d90c363e988d50578918e5"
 VOICE_DEFAULT="af_heart"
 RATE=24000
 
@@ -59,11 +62,24 @@ def voice_options(voice=VOICE_DEFAULT,speed=1.0,language=None):
     if language is not None and language!=expected:raise ValueError("Kokoro English voice/language mismatch")
     return voice,float(speed),expected
 
+def source_provenance():
+    """PEP 610 installation record, not a cryptographic attestation of installed code."""
+    try:
+        raw=distribution("kokoro-onnx").read_text("direct_url.json")
+        source=json.loads(raw) if raw else {}
+        vcs=source.get("vcs_info",{})
+        if source.get("url")!=FORK_URL or vcs.get("vcs")!="git" or vcs.get("commit_id")!=FORK_COMMIT:
+            raise ValueError("Kokoro must be installed from the pinned Aether fork; reinstall aethercircuit[kokoro] from this checkout")
+    except (AttributeError,TypeError,json.JSONDecodeError) as e:
+        raise ValueError("Invalid Kokoro installation provenance") from e
+    return {"repository":FORK_URL,"commit":FORK_COMMIT,"record":"PEP 610"}
+
 def capabilities():
     try:
         v=version("kokoro-onnx");ort=version("onnxruntime")
+        source=source_provenance()
         assets()
-        return {"available":True,"backend":"kokoro-onnx","version":v,"onnxruntime":ort,"provider":"CPUExecutionProvider","model_dir":str(model_dir())}
+        return {"source":source,"available":True,"backend":"kokoro-onnx","version":v,"onnxruntime":ort,"provider":"CPUExecutionProvider","model_dir":str(model_dir())}
     except (PackageNotFoundError,OSError,ValueError) as e:
         return {"available":False,"backend":"kokoro-onnx","reason":str(e),"model_dir":str(model_dir())}
 
@@ -72,6 +88,7 @@ class Voice:
     def __init__(self,root=None):
         paths=assets(root)
         try:
+            source=source_provenance()
             import onnxruntime as ort
             from kokoro_onnx import Kokoro
             import numpy as np
@@ -83,7 +100,7 @@ class Voice:
             self.engine=Kokoro.from_session(session,str(paths["voices-v1.0.bin"]))
         except Exception as e:raise OSError(f"Kokoro initialization failed: {e}") from e
         self.np=np;self.cache=OrderedDict();self.cache_bytes=0
-        self.fingerprint={"model_sha256":MODEL_FILES,"kokoro":version("kokoro-onnx"),"onnxruntime":ort.__version__,"numpy":np.__version__,"phonemizer":version("phonemizer"),"espeakng_loader":version("espeakng-loader"),"provider":"CPUExecutionProvider","processing":"trim-25ms-80ms-level-pcm-v1"}
+        self.fingerprint={"source":source,"model_sha256":MODEL_FILES,"kokoro":version("kokoro-onnx"),"onnxruntime":ort.__version__,"numpy":np.__version__,"phonemizer":version("phonemizer"),"espeakng_loader":version("espeakng-loader"),"provider":"CPUExecutionProvider","processing":"trim-25ms-80ms-level-pcm-v1"}
     def synth(self,text,voice=VOICE_DEFAULT,speed=1.0,language=None):
         voice,speed,language=voice_options(voice,speed,language)
         if not isinstance(text,str) or not text.strip() or len(text)>1000:raise ValueError("Kokoro text length")
