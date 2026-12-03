@@ -93,6 +93,13 @@ class Router:
         # Extra escape lanes for dense or feedback-heavy schematics.
         lo,hi=min(xs),max(xs);xs.update(lo-i*22 for i in range(1,9));xs.update(hi+i*22 for i in range(1,9))
         lo,hi=min(ys),max(ys);ys.update(lo-i*22 for i in range(1,9));ys.update(hi+i*22 for i in range(1,9))
+        # Supply interior channels for small, densely connected schematics.
+        # Large layouts keep the original bounded compressed-grid budget.
+        if len(boxes)<=100:
+            for coords in (xs,ys):
+                base=sorted(coords)
+                for a,b in zip(base,base[1:]):
+                    if b-a>=18:coords.update((a+(b-a)//3,a+2*(b-a)//3))
         self.x=sorted(xs);self.y=sorted(ys);self.xi={v:i for i,v in enumerate(self.x)};self.yi={v:i for i,v in enumerate(self.y)}
         self.bounded=len(xs)*len(ys)<=GRID_CAP
         self.blocked=set()
@@ -225,7 +232,7 @@ def _geometry(serialized):
         if len(diagnostics)>=200:break
         active.append(k)
     routes={};labels=[]
-    for n in sorted(m["nets"],key=lambda n:n["id"]):
+    for n in sorted(m["nets"],key=lambda n:(-len(n["endpoints"]),n["id"])):
         pts=[lookup[tuple(e)] for e in n["endpoints"] if tuple(e) in lookup]
         for i,pin in n["endpoints"]:
             p=lookup.get((i,pin))

@@ -1,44 +1,38 @@
 # Evidence ledger — implementation candidate, not an accepted v1 release
 
-Baseline: aea45146f45aa142b61f115b4e156535a58351fe, empty repository initialized without selecting a license.
-Latest observed scoped success before final integration: [run 47084309747](https://github.com/SaridakisStamatisChristos/AetherCircuit/actions/runs/47084309747), SHA 5b03c32f9b30b3e7464bd913380527d4ec828e56. Earlier [run 47084062347](https://github.com/SaridakisStamatisChristos/AetherCircuit/actions/runs/47084062347) failed one of 31 tests: pending queue cap incorrectly conflated with processed event limit. Repaired in 5b03c32f, failing test preserved. Full integration [run 47084820205](https://github.com/SaridakisStamatisChristos/AetherCircuit/actions/runs/47084820205) encountered runner/toolchain and browser-test compatibility failures: Playwright 1.51 does not support Ubuntu 26.04; CSP blocks wait_for_function's injected evaluation on Windows. The Windows 3.11 lane passed all 32 Python tests and reached browser verification after mutation, example and benchmark execution. Repair: pin Ubuntu 24.04 LTS and use native Playwright locator assertions, preserving CSP. Full integration evidence must be read from exact-head workflow artifacts and PR.
+Verified predecessor: `f6a06385764e258d35a397bbd0a66c80a0db423e`, [integration 47093528406](https://github.com/SaridakisStamatisChristos/AetherCircuit/actions/runs/47093528406), four of four lanes passed (57 tests per lane). [Ubuntu 3.11 artifact](https://github.com/SaridakisStamatisChristos/AetherCircuit/actions/runs/47093528406/artifacts/15710379530) inspected: 66 present manifest entries matched SHA-256, one WAV omitted from upload. This patch adds that WAV and portable relative manifest names, CPU8 layout/routing regression, rendered seek and browser persistence checks. The table records the observed predecessor and residual risks; the new head is pending exact-SHA re-verification. See the draft PR for latest verified results.
 
-| Stage | Status | Implemented surface / outstanding acceptance |
+| Stage | Status | Evidence / residual risk |
 |---|---|---|
-| A1 | PARTIAL | Model, package, registry, strict fixture tests, schema; fresh cross-platform install pending full CI. |
-| A2 | PARTIAL | Four-state exhaustive tables, permutations, integer vectors and width tests; broader random wide vectors remain. |
-| A3 | PARTIAL | Qualified aliases, direction/width checks, SCC, stable digests; independent instance-state and crossing browser coverage still limited. |
-| A4 | PARTIAL | Transport scheduler, batched writes, initialization, oscillator and race tests; more simultaneous causal-delta cases remain. |
-| A5 | PARTIAL | Exact-delta independent DAG reference, indexed trace, sparse-time and failure tests; trace/resource stress coverage remains. |
-| B1 | PARTIAL | Implemented sources/gates/bus components; not every catalog item has separate complete reference tests or conventional symbol. |
-| B2 | PARTIAL | Exhaustive widths 1–5 arithmetic oracle; ALU/shift catalog-wide corners remain. |
-| B3 | PARTIAL | Storage/clock semantics and race tests; complete latch/counter/reset matrix and independent hierarchical state tests remain. |
-| B4 | PARTIAL | RAM/ROM uncertainty, read-after-write and CPU writes checked; full independent memory scoreboard/cap coverage remains. |
-| B5 | PARTIAL | Real CPU graph, independent interpreter, seeded programs and wrap/halt/reset tests; unknown-control supervision only through CPU retirement command. |
-| C1 | PARTIAL | Declarative set/pulse/clock, masks and exact assertions; full CLI failure/diagnostic matrix remains. |
-| C2 | PARTIAL | Truth table and graph diagnostics; detailed cone/propagation inspection and broader oracle coverage remain. |
-| C3 | PARTIAL | VCD/CSV/JSON, indexed windows, independent VCD parser; broader interchange checks remain. |
-| C4 | PARTIAL | Strict model, atomic storage, bundle checks, injected failure and stale edits; full migration and import corpus remains. |
-| C5 | PARTIAL | CLI, SDK and benchmark runner; measured final integration pending. |
-| D1 | PARTIAL | Loopback session, token, origin/Host, immutable revision jobs; final browser evidence pending. |
-| D2 | PARTIAL | Actual placement, pin wiring, net joins, drag/pan/zoom/delete/undo; full selection rectangle and crossing/junction browser acceptance remain. |
-| D3 | PARTIAL | Parameter and hierarchy editing, manual waypoints, validation and debug controls; bounded collision-aware auto-router/layout and rotation handling remain. |
-| D4 | PARTIAL | Waveform windows, bus expansion, cursor, testbench rows and trace exports; comprehensive failure-navigation browser workflow remains. |
-| D5 | PARTIAL | Save/open, crash recovery, themes and installers; broader keyboard/accessibility/example browser and OS workflow checks remain. |
-| E1 | PARTIAL | Shared vector scene, four themes, labeled block symbols; visual contact sheets must be inspected, conventional symbols and overlap improvements remain. |
-| E2 | PARTIAL | SVG/PNG/waveform outputs; actual visual clipping/readability checks remain. |
-| E3 | PARTIAL | Camera and captions, rational frame sampling; highlight/reveal/title-card tracks and complete seek evidence remain. |
-| E4 | PARTIAL | Actual FFmpeg chunk pipeline, optional audio, cancellation/cache manifests; full integration media evidence pending. |
-| E5 | PARTIAL | Four editable examples and three video workloads; scene-bundle integration and visual inspection remain. |
-| F1 | PARTIAL | Adversarial regressions and independent oracles; additional hard-invariant attack surface remains. |
-| F2 | PARTIAL | Seeded differential and mutation runner; full mutation execution and broader metamorphic testing pending. |
-| F3 | PARTIAL | Real Windows/Ubuntu matrix with Python 3.11/3.13 configured; exact SHA conclusions pending. |
-| F4 | PARTIAL | Measured benchmark runner and visual evidence generation; actual results and inspection pending. |
-| F5 | BLOCKED | No accepted release until all mandatory gates close and owner selects license. Draft PR only. |
+| A1 | CI_VERIFIED | Strict schema/registry/doctor, contextual invalid input tests, installed wheel examples, offline install. |
+| A2 | CI_VERIFIED | Exhaustive four-state, resolver permutation, and wide-vector independent oracles. |
+| A3 | CI_VERIFIED | Hierarchy state isolation, boundary driver mapping, graph order/hash invariance and electrical crossing separation. |
+| A4 | CI_VERIFIED | Transport, initialization, simultaneous inputs, bounded oscillation and clock-step after debug delta. |
+| A5 | CI_VERIFIED | Independent DAG oracle, atomic delta publication, sparse time, cancellation/resource failure and trace index. |
+| B1 | PARTIAL | Registry and shared symbols, component oracle tests; separate exhaustive reference for every registry entry not certified. |
+| B2 | CI_VERIFIED | Independent integer arithmetic and wide-vector, shifts, unknown flags. |
+| B3 | CI_VERIFIED | Independent sequential reference cases, resets/enables/rollover and hierarchical state isolation. |
+| B4 | CI_VERIFIED | Independent memory scoreboard and cap checks, uncertainty and CPU writes. |
+| B5 | CI_VERIFIED | Editable CPU8, separate interpreter, seeded execution, memory copy, reset/halt and kernel unknown-control guard. |
+| C1 | CI_VERIFIED | Declarative bench, exact/masked observations, CLI failures and structured diagnostics. |
+| C2 | CI_VERIFIED | Truth table and cone inspection, graph diagnostics and resource limits. |
+| C3 | CI_VERIFIED | Indexed trace, selected export, VCD independent parse, CSV/JSON checks. |
+| C4 | CI_VERIFIED | Canonical save/load, digests, migration, bundle validation, stale-edit and failure regressions. |
+| C5 | CI_VERIFIED | SDK and CLI examples, offline packaging, measured runner benchmark. |
+| D1 | CI_VERIFIED | Loopback/token/origin guards, immutable revision jobs and live Chromium. |
+| D2 | PARTIAL | Placement/pin wiring/selection/rotation implemented; browser half-adder verified, exhaustive multiselect/drag/junction interaction coverage pending. |
+| D3 | PARTIAL | Hierarchy, parameter validation, layout/router, clock debug and rotation implemented; final browser regression and additional clock workflow evidence pending. |
+| D4 | CI_VERIFIED | Browser runs actual bench, navigates failed assertion to retained observation, selected trace and cursor tested. |
+| D5 | PARTIAL | Both OS browser lanes and offline wheel passed; save/reopen keyboard regression added, accessibility/recovery breadth limited. |
+| E1 | PARTIAL | Actual 720p/1080p contact sheets and shared glyphs; authored CPU routing improvement requires final artifact reinspection. |
+| E2 | PARTIAL | SVG/PNG/waveforms/portrait actual outputs; full dense-diagram label completeness and print legibility not certified. |
+| E3 | PARTIAL | Tracks, rational frame endpoints and seek tests; new rendered random-order seek regression pending CI. |
+| E4 | CI_VERIFIED | FFmpeg actual output, audio, cancellation/resume, corrupt chunk regeneration and source/hash checks. |
+| E5 | CI_VERIFIED | Seven editable example projects, gate/counter/CPU videos and scene-bundle round trip. |
+| F1 | CI_VERIFIED | Adversarial and reference regressions, transactional failure, input/storage safety. |
+| F2 | PARTIAL | Three injected semantic mutants killed; wider rename/flatten metamorphic breadth remains. |
+| F3 | CI_VERIFIED | All four exact-SHA lanes; Ruff, strict logic typing, constraints, browser, offline wheel. Reverification needed after final patch. |
+| F4 | CI_VERIFIED | Measured 1k/10k kernel, 500-component geometry, indexed long trace; no unmeasured browser-latency claim. |
+| F5 | BLOCKED | Draft PR, tutorial, release notes, artifact hashes; owner license selection and residual gates required before release. |
 
-G1–G5, H1–H5, I1–I5, J1–J5, K1–K5, L1–L5: PLANNED, not started. No merge or release authorization inferred.
-
-## Closure campaign
-Baseline full CI 47085207246 verified at fe498d90202a1ef891360c26fbd99bce44702954. See [closure campaign](../development/closure-campaign.md) for new changes and pending acceptance; earlier green evidence does not automatically transfer to closure commits.
-
-Closure evidence: 47090273548 passed on e665a32f; 47091075899 passed on 34886c7; 47092636552 passed on 5df08eb (57 tests). Later candidates require exact-head re-verification. See closure journal and PR for actual gate disposition. No release approval.
+G1–G5, H1–H5, I1–I5, J1–J5, K1–K5, L1–L5: PLANNED, not started. No merge or release authorization inferred. Full historical repair trail: [closure campaign](../development/closure-campaign.md). Empirical tests are not formal equivalence proofs.

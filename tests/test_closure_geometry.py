@@ -1,4 +1,5 @@
 import copy
+from itertools import combinations
 import unittest
 from pathlib import Path
 from aethercircuit.geometry import geometry,auto_layout
@@ -40,7 +41,16 @@ class GeometryClosure(unittest.TestCase):
     def test_autolayout_and_cpu_boxes_do_not_overlap(self):
         p=load_project(ROOT/"examples/cpu8/cpu8.acircuit.json")
         h=design_hash(p);g=geometry(p,"core")
-        self.assertFalse([x for x in g["diagnostics"] if x["code"]=="COMPONENT_OVERLAP"])
+        self.assertFalse(g["diagnostics"],g["diagnostics"])
+        # Independent segment check: distinct nets may cross, but must never
+        # share a positive-length collinear segment on the authored CPU layout.
+        for (n,u),(m,v) in combinations(g["routes"].items(),2):
+            for a,b in u["segments"]:
+                for c,d in v["segments"]:
+                    for i in (0,1):
+                        j=1-i
+                        if a[i]==b[i]==c[i]==d[i]:
+                            self.assertGreaterEqual(max(min(a[j],b[j]),min(c[j],d[j])),min(max(a[j],b[j]),max(c[j],d[j])),(n,m))
         q=copy.deepcopy(p);q["layout"]["core"]["positions"]=auto_layout(q,"core")
         self.assertEqual(design_hash(q),h)
         self.assertFalse([x for x in geometry(q,"core")["diagnostics"] if x["code"]=="COMPONENT_OVERLAP"])

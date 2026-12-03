@@ -19,5 +19,5 @@ subprocess.run([sys.executable,"scripts/verify_package.py"],check=True)
 (out/"license-inventory.txt").write_text(Path("THIRD_PARTY_NOTICES.md").read_text(encoding="utf-8"),encoding="utf-8")
 (out/"dependencies.txt").write_text(subprocess.check_output([sys.executable,"-m","pip","freeze"],text=True),encoding="utf-8")
 paths=sorted(p for p in out.rglob("*") if p.is_file() and not any(x.startswith(".aether-video-") or x=="offline-venv" for x in p.parts))
-manifest={"head_sha":os.getenv("CANDIDATE_SHA",os.getenv("GITHUB_SHA")),"files":{str(p.relative_to(out)):hashlib.sha256(p.read_bytes()).hexdigest() for p in paths}}
+manifest={"head_sha":os.getenv("CANDIDATE_SHA",os.getenv("GITHUB_SHA")),"files":{p.relative_to(out).as_posix():hashlib.sha256(p.read_bytes()).hexdigest() for p in paths}}
 (out/"checksums.json").write_text(json.dumps(manifest,indent=2),encoding="utf-8")

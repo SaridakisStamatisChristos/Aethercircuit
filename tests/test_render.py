@@ -37,3 +37,14 @@ class PresentationClosure(unittest.TestCase):
         self.assertEqual(first[2]["highlights"],["main/n"])
         self.assertFalse(first[3]["labels"]["main/n"]);self.assertTrue(first[4]["labels"]["main/n"])
         self.assertEqual([sample_tick(k,7,10) for k in range(7)],[0,1,3,5,6,8,10])
+
+    def test_rendered_seek_is_history_independent(self):
+        from aethercircuit.presentation import sample_tracks,sample_tick
+        p=load_project(ROOT/"examples/arithmetic/half-adder.acircuit.json")
+        sim=Simulator(compile_design(p),p["testbenches"][0]["stimuli"]).run(1)
+        track={"captions":[{"start":0,"end":2,"text":"Input states"}],"camera":[{"frame":0,"x":0,"y":0,"zoom":1},{"frame":4,"x":0,"y":0,"zoom":1.2}]}
+        def frame(k):
+            camera,caption=sample(track,k)
+            return svg(render_frame(p,sim,sample_tick(k,5,1),camera=camera,caption=caption,tracks=sample_tracks(track,k)))
+        before=[frame(k) for k in range(5)]
+        self.assertEqual([frame(k) for k in (3,1,4,0,2)],[before[k] for k in (3,1,4,0,2)])

@@ -63,13 +63,28 @@ def main():
                 page.locator("#test-bench").click();expect(page.locator("#status")).to_contain_text("failed")
                 expect(page.locator("#cursor")).to_have_value("1")
                 # Load the packaged counter and export a real PNG via the worker.
-                page.on("dialog",lambda d:d.accept())
+                page.on("dialog",lambda d:d.accept("counter-closure.acircuit.json") if d.type=="prompt" else d.accept())
                 options=page.locator("#examples option").all()
                 counter=next(o.get_attribute("value") for o in options if "counter" in o.get_attribute("value"))
                 page.locator("#examples").select_option(counter);page.locator("#load-example").click();expect(page.locator("#status")).to_contain_text("Loaded example")
                 page.locator("#media-format").select_option("png");page.locator("#media-name").fill("counter.png")
                 page.locator("#export-start").click();expect(page.locator("#export-status")).to_contain_text("done",timeout=30000)
                 assert (Path(tmp)/"counter.png").read_bytes().startswith(b"\x89PNG")
+                # Keyboard selection, parameter validation, undo and persistence.
+                page.locator('g[data-node="display"]').press("Enter")
+                expect(page.locator("#selection")).to_contain_text("display")
+                revision=state.revision
+                page.locator("#params").fill(json.dumps({"width":3}))
+                page.locator("#apply-params").click()
+                expect(page.locator("#status")).to_contain_text("Edited revision "+str(revision+1))
+                expect(page.locator('g[data-node="display"] rect.invalid')).to_have_count(1)
+                assert len(state.project["modules"][0]["nets"])==4
+                page.locator("#undo").click()
+                expect(page.locator("#revision")).to_have_text("rev "+str(revision+2))
+                page.locator("#save").click();expect(page.locator("#status")).to_contain_text("Saved counter-closure.acircuit.json")
+                page.locator("#open").click();expect(page.locator("#revision")).to_have_text("rev "+str(revision+3))
+                assert state.project["project_id"]=="counter"
+                assert (Path(tmp)/"counter-closure.acircuit.json").is_file()
                 assert not errors,errors
                 assert not external,external
                 browser.close()
