@@ -58,6 +58,9 @@ def main(argv=None):
     cpu=sub.add_parser("cpu8-run");cpu.add_argument("project");cpu.add_argument("--limit",type=int,default=256)
     ex=sub.add_parser("examples");ex.add_argument("action",choices=["list"]);ex.add_argument("--root")
     sy=sub.add_parser("story");sy.add_argument("action",choices=["validate","preview","render","assets","verify-assets","batch","narrate"]);sy.add_argument("document");sy.add_argument("--root",default=".");sy.add_argument("--output");sy.add_argument("--frame",type=int,default=0);sy.add_argument("--overwrite",action="store_true");sy.add_argument("--resume",action="store_true");sy.add_argument("--audio")
+    ep=sub.add_parser("experiments");ep.add_argument("document");ep.add_argument("--workers",type=int,default=1);ep.add_argument("--timeout",type=int,default=60)
+    sub.add_parser("gpu-info")
+    js=sub.add_parser("job-server");js.add_argument("--port",type=int,default=8766)
     args=p.parse_args(argv)
     try:
         if args.command=="doctor":
@@ -129,6 +132,18 @@ def main(argv=None):
                     elif args.action=="assets":result=export_assets(story,args.output,args.overwrite)
                     else:result=render_story(story,args.output,overwrite=args.overwrite,audio=args.audio)
             print(json.dumps(result,indent=2));return 1 if args.action=="batch" and any(x["state"]=="failed" for x in result["jobs"]) else 0
+        if args.command=="experiments":
+            from .experiments import run_jobs
+            from .model import loads
+            print(json.dumps(run_jobs(loads(Path(args.document).read_text(encoding="utf-8")),workers=args.workers,timeout=args.timeout),indent=2));return 0
+        if args.command=="gpu-info":
+            from .gpu import capabilities
+            print(json.dumps(capabilities(),indent=2));return 0
+        if args.command=="job-server":
+            import os
+            from .job_server import make_server
+            with make_server(os.environ.get("AETHER_JOB_TOKEN"),args.port) as server:server.serve_forever()
+            return 0
         if args.command=="verify-video":
             from .video import verify_render_manifest
             print(json.dumps(verify_render_manifest(args.video),indent=2));return 0

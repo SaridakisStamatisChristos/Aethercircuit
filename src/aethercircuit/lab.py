@@ -12,7 +12,7 @@ class AssertionFailure(AssertionError):
         self.failures=failures;self.sim=sim
         super().__init__(str(failures))
 
-def run_testbench(design,bench):
+def run_testbench(design,bench,*,backend="reference"):
     expected=[]
     for e in bench["expect"]:
         if e["signal"] not in design.aliases:
@@ -23,7 +23,7 @@ def run_testbench(design,bench):
         if not isinstance(mask,str) or len(mask)!=w or set(mask)-{"0","1"}:
             raise ValueError("invalid expectation mask")
         expected.append((e,v,mask))
-    sim=Simulator(design,expand_stimuli(bench["stimuli"],bench["until"])).run(bench["until"])
+    sim=Simulator(design,expand_stimuli(bench["stimuli"],bench["until"]),backend=backend).run(bench["until"])
     failures=[]
     for e,v,mask in expected:
         actual=sim.value_at(e["signal"],e["tick"],e.get("delta"))

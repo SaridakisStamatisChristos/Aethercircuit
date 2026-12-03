@@ -21,8 +21,14 @@ class Change:
     new:str
 
 class Simulator:
-    def __init__(self,design,stimuli=(),*,fault=None):
+    def __init__(self,design,stimuli=(),*,fault=None,backend="reference"):
         self.design=design
+        if backend not in ("reference","packed"):raise ValueError("unknown simulation backend")
+        self.backend=backend
+        if backend=="packed":
+            from .packed import resolve as resolver,evaluate as evaluator
+        else:resolver,evaluator=resolve,evaluate
+        self._resolve=resolver;self._evaluate=evaluator
         if fault is not None:
             from .faults import Fault
             if not isinstance(fault,Fault):raise ValueError("immutable Fault required")
@@ -168,7 +174,7 @@ class Simulator:
         trace_bytes=self.trace_bytes
         for net in sorted(affected):
             drivers=[batch.get(k,self.driver_values[k]) for k in design.drivers.get(net,())]
-            val=resolve(design.widths[net],drivers)
+            val=self._resolve(design.widths[net],drivers)
             if net==fault_net:val=self.fault.apply(val,t)
             old=self.values[net]
             if any("0" in col and "1" in col for col in zip(*(x.text for x in drivers))):
@@ -185,7 +191,7 @@ class Simulator:
         for k in sorted(impacted):
             n=design.nodes[k]
             inputs={pin:projected.get(net,self.values[net]) for pin,net in n.inputs.items()}
-            out,state,diag=evaluate(n.kind,n.params,inputs,self.states[k],self.previous.get(k,Bits("X")),self.initialized)
+            out,state,diag=self._evaluate(n.kind,n.params,inputs,self.states[k],self.previous.get(k,Bits("X")),self.initialized)
             updates[k]=state
             if "clk" in inputs: clocks[k]=inputs["clk"]
             diagnostics.extend((code,t,d,k) for code in diag)
