@@ -67,8 +67,7 @@ def synthesize(source,variables):
         k="n"+str(len(nets));nets.append({"id":k,"width":width,"endpoints":[endpoint]});return nets[-1]
     declared=[]
     for name,w in sorted(variables.items()):
-        declared.append({"id":name,"direction":"in","width":w});cache[("var",name)]=new_net(w,["@ ",name])
-        cache[("var",name)]["endpoints"][0][0]="@"
+        declared.append({"id":name,"direction":"in","width":w});cache[("var",name)]=new_net(w,["@",name])
     def build(node):
         if node in cache:return cache[node]
         op=node[0];params={};inputs={}

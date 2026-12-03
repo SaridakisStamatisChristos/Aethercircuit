@@ -44,6 +44,7 @@ def main(argv=None):
         e=sub.add_parser(name);e.add_argument("project");e.add_argument("--format",choices=formats,default=formats[0]);e.add_argument("--output",required=True);e.add_argument("--until",type=int,default=None);e.add_argument("--bench");e.add_argument("--module");e.add_argument("--instance-path");e.add_argument("--theme",choices=["dark","light","textbook","cinematic"],default="dark");e.add_argument("--width",type=int,default=1280);e.add_argument("--height",type=int,default=720);e.add_argument("--overwrite",action="store_true")
         if name=="waveform":e.add_argument("--signals",help="comma-separated qualified signal names")
         if name=="render":e.add_argument("--fps",type=int,default=24);e.add_argument("--frames",type=int,default=48);e.add_argument("--presentation");e.add_argument("--audio")
+    an=sub.add_parser("analyze");an.add_argument("job");an.add_argument("--output");an.add_argument("--csv");an.add_argument("--wave-comparison");an.add_argument("--overwrite",action="store_true")
     vv=sub.add_parser("verify-video");vv.add_argument("video")
     cpu=sub.add_parser("cpu8-run");cpu.add_argument("project");cpu.add_argument("--limit",type=int,default=256)
     ex=sub.add_parser("examples");ex.add_argument("action",choices=["list"]);ex.add_argument("--root")
@@ -64,6 +65,10 @@ def main(argv=None):
             else:
                 project,assets=load_bundle(args.bundle);print(json.dumps({"project_hash":project_hash(project),"assets":sorted(assets)}))
             return 0
+        if args.command=="analyze":
+            from .analysis_cli import run_file
+            result=run_file(args.job,args.output,args.overwrite,args.csv,args.wave_comparison)
+            print(json.dumps(result,indent=2));return 0
         if args.command=="verify-video":
             from .video import verify_render_manifest
             print(json.dumps(verify_render_manifest(args.video),indent=2));return 0

@@ -6,11 +6,14 @@ from .logic import integer
 
 def static_timing(design,periods):
     if not isinstance(periods,dict):raise ValueError("period map required")
+    if len(design.nodes)>1000 or len(periods)>16:raise ValueError("timing analysis resource cap")
     domains={}
     for alias,p in periods.items():
         if alias not in design.aliases:raise ValueError("unknown clock signal")
         net=design.aliases[alias]
         if design.widths[net]!=1 or net in domains:raise ValueError("distinct scalar clock nets required")
+        ds=design.drivers.get(net,())
+        if len(ds)!=1 or design.nodes[ds[0].rsplit(".",1)[0]].kind not in ("clock","switch"):raise ValueError("period must name directly driven clock/switch net")
         domains[net]=integer(p,1,2**53-1,"clock period")
     boundaries={k for k,n in design.nodes.items() if n.kind in STATEFUL|SOURCES}
     deps={k:set() for k in design.nodes if k not in boundaries};succ=defaultdict(set)
@@ -29,6 +32,7 @@ def static_timing(design,periods):
     for k in sorted(boundaries):
         n=design.nodes[k]
         domain=n.inputs.get("clk") if n.kind in ("dff","register","counter","ram") else None
+        if n.kind in ("latch","ram","rom"):diag.append({"code":"UNMODELED_STORAGE_TIMING","node":k})
         if n.kind in STATEFUL and domain not in domains:diag.append({"code":"UNCONSTRAINED_STORAGE","node":k})
         label=domain if domain in domains else ("static" if n.kind in ("constant","rom") else "unconstrained")
         for net in n.outputs.values():
@@ -61,7 +65,7 @@ def static_timing(design,periods):
     for net,ds in design.drivers.items():
         if len(ds)>1:diag.append({"code":"MULTIPLE_DRIVERS_UNMODELED","net":net})
     # Any multiple driver or unresolved path means slack must not be trusted.
-    if any(x["code"] in ("MULTIPLE_DRIVERS_UNMODELED","UNDRIVEN_OR_UNMODELED","UNMODELED_CAPTURE") for x in diag):
+    if any(x["code"] in ("MULTIPLE_DRIVERS_UNMODELED","UNDRIVEN_OR_UNMODELED","UNMODELED_CAPTURE","UNMODELED_STORAGE_TIMING") for x in diag):
         for row in paths:row.update(required=None,setup_slack=None,hold_slack=None)
     return {"status":"PARTIAL" if diag else "ANALYZED","model":"integer logical delays; ideal clock, setup and hold zero; no physical signoff",
         "paths":paths,"diagnostics":diag,"arrivals":{k:{d:{"min":v[0],"max":v[1],"min_path":v[2],"max_path":v[3]} for d,v in sorted(ds.items())} for k,ds in sorted(arrival.items())}}
