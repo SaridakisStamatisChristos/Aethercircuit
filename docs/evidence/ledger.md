@@ -1,4 +1,39 @@
-# Campaign ledger
-Baseline: empty repository, first commit aea45146f45aa142b61f115b4e156535a58351fe. Branch feature/v1-a-f.
-Evidence statuses are stage-level; no stage is closed by file presence. A1–A5, B1–B5, C1–C5, D1–D5, E1–E5, F1–F5 remain open until all individual gates execute. G1–L5 PLANNED and not authorized to start before A–F close.
-Initial batch: logic and component registry implemented in part, no test execution yet.
+# Evidence ledger — implementation candidate, not an accepted v1 release
+
+Baseline: aea45146f45aa142b61f115b4e156535a58351fe, empty repository initialized without selecting a license.
+Latest observed scoped success before final integration: [run 47084309747](https://github.com/SaridakisStamatisChristos/AetherCircuit/actions/runs/47084309747), SHA 5b03c32f9b30b3e7464bd913380527d4ec828e56. Earlier [run 47084062347](https://github.com/SaridakisStamatisChristos/AetherCircuit/actions/runs/47084062347) failed one of 31 tests: pending queue cap incorrectly conflated with processed event limit. Repaired in 5b03c32f, failing test preserved. Full integration evidence must be read from exact-head workflow artifacts and PR.
+
+| Stage | Status | Implemented surface / outstanding acceptance |
+|---|---|---|
+| A1 | PARTIAL | Model, package, registry, strict fixture tests, schema; fresh cross-platform install pending full CI. |
+| A2 | PARTIAL | Four-state exhaustive tables, permutations, integer vectors and width tests; broader random wide vectors remain. |
+| A3 | PARTIAL | Qualified aliases, direction/width checks, SCC, stable digests; independent instance-state and crossing browser coverage still limited. |
+| A4 | PARTIAL | Transport scheduler, batched writes, initialization, oscillator and race tests; more simultaneous causal-delta cases remain. |
+| A5 | PARTIAL | Exact-delta independent DAG reference, indexed trace, sparse-time and failure tests; trace/resource stress coverage remains. |
+| B1 | PARTIAL | Implemented sources/gates/bus components; not every catalog item has separate complete reference tests or conventional symbol. |
+| B2 | PARTIAL | Exhaustive widths 1–5 arithmetic oracle; ALU/shift catalog-wide corners remain. |
+| B3 | PARTIAL | Storage/clock semantics and race tests; complete latch/counter/reset matrix and independent hierarchical state tests remain. |
+| B4 | PARTIAL | RAM/ROM uncertainty, read-after-write and CPU writes checked; full independent memory scoreboard/cap coverage remains. |
+| B5 | PARTIAL | Real CPU graph, independent interpreter, seeded programs and wrap/halt/reset tests; unknown-control supervision only through CPU retirement command. |
+| C1 | PARTIAL | Declarative set/pulse/clock, masks and exact assertions; full CLI failure/diagnostic matrix remains. |
+| C2 | PARTIAL | Truth table and graph diagnostics; detailed cone/propagation inspection and broader oracle coverage remain. |
+| C3 | PARTIAL | VCD/CSV/JSON, indexed windows, independent VCD parser; broader interchange checks remain. |
+| C4 | PARTIAL | Strict model, atomic storage, bundle checks, injected failure and stale edits; full migration and import corpus remains. |
+| C5 | PARTIAL | CLI, SDK and benchmark runner; measured final integration pending. |
+| D1 | PARTIAL | Loopback session, token, origin/Host, immutable revision jobs; final browser evidence pending. |
+| D2 | PARTIAL | Actual placement, pin wiring, net joins, drag/pan/zoom/delete/undo; full selection rectangle and crossing/junction browser acceptance remain. |
+| D3 | PARTIAL | Parameter and hierarchy editing, manual waypoints, validation and debug controls; bounded collision-aware auto-router/layout and rotation handling remain. |
+| D4 | PARTIAL | Waveform windows, bus expansion, cursor, testbench rows and trace exports; comprehensive failure-navigation browser workflow remains. |
+| D5 | PARTIAL | Save/open, crash recovery, themes and installers; broader keyboard/accessibility/example browser and OS workflow checks remain. |
+| E1 | PARTIAL | Shared vector scene, four themes, labeled block symbols; visual contact sheets must be inspected, conventional symbols and overlap improvements remain. |
+| E2 | PARTIAL | SVG/PNG/waveform outputs; actual visual clipping/readability checks remain. |
+| E3 | PARTIAL | Camera and captions, rational frame sampling; highlight/reveal/title-card tracks and complete seek evidence remain. |
+| E4 | PARTIAL | Actual FFmpeg chunk pipeline, optional audio, cancellation/cache manifests; full integration media evidence pending. |
+| E5 | PARTIAL | Four editable examples and three video workloads; scene-bundle integration and visual inspection remain. |
+| F1 | PARTIAL | Adversarial regressions and independent oracles; additional hard-invariant attack surface remains. |
+| F2 | PARTIAL | Seeded differential and mutation runner; full mutation execution and broader metamorphic testing pending. |
+| F3 | PARTIAL | Real Windows/Ubuntu matrix with Python 3.11/3.13 configured; exact SHA conclusions pending. |
+| F4 | PARTIAL | Measured benchmark runner and visual evidence generation; actual results and inspection pending. |
+| F5 | BLOCKED | No accepted release until all mandatory gates close and owner selects license. Draft PR only. |
+
+G1–G5, H1–H5, I1–I5, J1–J5, K1–K5, L1–L5: PLANNED, not started. No merge or release authorization inferred.

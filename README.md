@@ -1,5 +1,59 @@
 # AetherCircuit
+**Digital electronics · logic simulation · computer architecture · educational visualization**
 
-Local-first digital electronics laboratory. Development baseline; no release has been verified. See the implementation branch for the campaign ledger.
+A local-first CPU-based digital laboratory, currently an implementation candidate. It is not a SPICE, physical timing-signoff or HDL simulator. A–F acceptance remains evidence-gated; G–L have not been started.
 
-Licensing: no redistribution license has yet been selected by the repository owner.
+```mermaid
+flowchart LR
+  A[Editable JSON / SDK / browser] --> B[Strict validation]
+  B --> C[Hierarchy and net compiler]
+  C --> D[Four-state event kernel]
+  D --> E[Exact tick/delta trace]
+  E --> F[Waveform / VCD / CSV]
+  B --> G[Shared vector scene]
+  E --> G
+  G --> H[SVG / PNG / FFmpeg MP4]
+```
+
+## Run locally
+
+**Ubuntu**: `bash scripts/install.sh` then `.venv/bin/aethercircuit studio --workspace workspace`
+
+**Windows PowerShell**: `powershell -ExecutionPolicy Bypass -File scripts/install.ps1` then `.\.venv\Scripts\aethercircuit.exe studio --workspace workspace`
+
+Open **http://127.0.0.1:8765/** in your browser. The service binds to loopback only. FFmpeg and ffprobe are needed for video, not simulation. Python 3.11+ and Pillow are the runtime requirements. No paid API, account, GPU, Blender or runtime network dependency.
+
+## Actual editable experiments
+
+| Example | What it demonstrates |
+|---|---|
+| [Half adder](examples/arithmetic/half-adder.acircuit.json) | XOR sum and AND carry |
+| [Four-state contention](examples/gates/four-state.acircuit.json) | Z, 0, X, 1 via two tri-state drivers |
+| [Counter](examples/sequential/counter.acircuit.json) | Clocked modulo-16 register and rollover |
+| [CPU8](examples/cpu8/cpu8.acircuit.json) | Hierarchical accumulator CPU, editable ROM, RAM, control ROM, ALU and registers |
+
+Copy an example into your workspace, click Open and enter its filename. Place components from the palette, click two pins to connect, drag nodes, inspect parameters, undo/redo edits, and run a testbench. Connection is defined by explicit logical nets, never by visual crossings. All simulation and assertion semantics execute in Python.
+
+## Headless workflow
+
+```bash
+aethercircuit doctor
+aethercircuit validate examples/arithmetic/half-adder.acircuit.json
+aethercircuit test examples/arithmetic/half-adder.acircuit.json --bench truth
+aethercircuit truth-table examples/arithmetic/half-adder.acircuit.json --inputs a,b --outputs sum_wire,carry_wire
+aethercircuit simulate examples/sequential/counter.acircuit.json --bench count --until 62 --trace out/trace.json
+aethercircuit waveform examples/cpu8/cpu8.acircuit.json --bench sum --format vcd --output out/cpu.vcd
+aethercircuit export examples/cpu8/cpu8.acircuit.json --module core --format png --output out/cpu.png
+aethercircuit render examples/sequential/counter.acircuit.json --presentation lesson --frames 48 --output out/counter.mp4
+aethercircuit cpu8-run examples/cpu8/cpu8.acircuit.json
+```
+
+The CPU retirement command supervises the graph at instruction boundaries; the independent interpreter lives in tests only. VCD preserves timestamps but does not encode delta cycles. CSV/JSON preserve delta metadata. Digital ticks are not physical propagation measurements.
+
+## Evidence and contracts
+
+[Current campaign ledger](docs/evidence/ledger.md) · [Core contracts](docs/contracts.md) · [Decisions](docs/development/decisions.md) · [JSON schema](schemas/project-v1.schema.json) · [CI runs](../../actions)
+
+The integration workflow generates actual screenshots, rendered SVG/PNG, videos, trace files, mutation reports, measured benchmark JSON, an offline wheelhouse and SHA-256 checksums. Inspect the specific candidate SHA and required jobs before accepting any release. No fabricated visuals or performance claims.
+
+Repository licensing: owner decision pending; no redistribution license has been assigned. See [third-party notices](THIRD_PARTY_NOTICES.md).
