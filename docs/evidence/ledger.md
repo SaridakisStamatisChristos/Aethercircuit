@@ -1,38 +1,38 @@
-# Evidence ledger — implementation candidate, not an accepted v1 release
+# Evidence ledger — final v1 engineering candidate
 
-Verified predecessor: `f6a06385764e258d35a397bbd0a66c80a0db423e`, [integration 47093528406](https://github.com/SaridakisStamatisChristos/AetherCircuit/actions/runs/47093528406), four of four lanes passed (57 tests per lane). [Ubuntu 3.11 artifact](https://github.com/SaridakisStamatisChristos/AetherCircuit/actions/runs/47093528406/artifacts/15710379530) inspected: 66 present manifest entries matched SHA-256, one WAV omitted from upload. This patch adds that WAV and portable relative manifest names, CPU8 layout/routing regression, rendered seek and browser persistence checks. The table records the observed predecessor and residual risks; the new head is pending exact-SHA re-verification. See the draft PR for latest verified results.
+Exact verified predecessor: `529a1cd6ec667d5f7be2d0cab5b8faa6247bef1c`, [full 47101928399](https://github.com/SaridakisStamatisChristos/AetherCircuit/actions/runs/47101928399), all four OS/Python lanes passed. 69 unit tests per lane, real Chromium, media, offline packaging, mutation gates and benchmark artifacts. [Scoped 47101919756](https://github.com/SaridakisStamatisChristos/AetherCircuit/actions/runs/47101919756) passed. This final documentation/render patch adds a component-label separation regression; the new revision requires exact-head integration, recorded in PR #1. Evidence is not inherited across changed surfaces without revalidation.
 
-| Stage | Status | Evidence / residual risk |
+| Stage | Status on predecessor | Acceptance evidence / scope |
 |---|---|---|
-| A1 | CI_VERIFIED | Strict schema/registry/doctor, contextual invalid input tests, installed wheel examples, offline install. |
-| A2 | CI_VERIFIED | Exhaustive four-state, resolver permutation, and wide-vector independent oracles. |
-| A3 | CI_VERIFIED | Hierarchy state isolation, boundary driver mapping, graph order/hash invariance and electrical crossing separation. |
-| A4 | CI_VERIFIED | Transport, initialization, simultaneous inputs, bounded oscillation and clock-step after debug delta. |
-| A5 | CI_VERIFIED | Independent DAG oracle, atomic delta publication, sparse time, cancellation/resource failure and trace index. |
-| B1 | PARTIAL | Registry and shared symbols, component oracle tests; separate exhaustive reference for every registry entry not certified. |
-| B2 | CI_VERIFIED | Independent integer arithmetic and wide-vector, shifts, unknown flags. |
-| B3 | CI_VERIFIED | Independent sequential reference cases, resets/enables/rollover and hierarchical state isolation. |
-| B4 | CI_VERIFIED | Independent memory scoreboard and cap checks, uncertainty and CPU writes. |
-| B5 | CI_VERIFIED | Editable CPU8, separate interpreter, seeded execution, memory copy, reset/halt and kernel unknown-control guard. |
-| C1 | CI_VERIFIED | Declarative bench, exact/masked observations, CLI failures and structured diagnostics. |
-| C2 | CI_VERIFIED | Truth table and cone inspection, graph diagnostics and resource limits. |
-| C3 | CI_VERIFIED | Indexed trace, selected export, VCD independent parse, CSV/JSON checks. |
-| C4 | CI_VERIFIED | Canonical save/load, digests, migration, bundle validation, stale-edit and failure regressions. |
-| C5 | CI_VERIFIED | SDK and CLI examples, offline packaging, measured runner benchmark. |
-| D1 | CI_VERIFIED | Loopback/token/origin guards, immutable revision jobs and live Chromium. |
-| D2 | PARTIAL | Placement/pin wiring/selection/rotation implemented; browser half-adder verified, exhaustive multiselect/drag/junction interaction coverage pending. |
-| D3 | PARTIAL | Hierarchy, parameter validation, layout/router, clock debug and rotation implemented; final browser regression and additional clock workflow evidence pending. |
-| D4 | CI_VERIFIED | Browser runs actual bench, navigates failed assertion to retained observation, selected trace and cursor tested. |
-| D5 | PARTIAL | Both OS browser lanes and offline wheel passed; save/reopen keyboard regression added, accessibility/recovery breadth limited. |
-| E1 | PARTIAL | Actual 720p/1080p contact sheets and shared glyphs; authored CPU routing improvement requires final artifact reinspection. |
-| E2 | PARTIAL | SVG/PNG/waveforms/portrait actual outputs; full dense-diagram label completeness and print legibility not certified. |
-| E3 | PARTIAL | Tracks, rational frame endpoints and seek tests; new rendered random-order seek regression pending CI. |
-| E4 | CI_VERIFIED | FFmpeg actual output, audio, cancellation/resume, corrupt chunk regeneration and source/hash checks. |
-| E5 | CI_VERIFIED | Seven editable example projects, gate/counter/CPU videos and scene-bundle round trip. |
-| F1 | CI_VERIFIED | Adversarial and reference regressions, transactional failure, input/storage safety. |
-| F2 | PARTIAL | Three injected semantic mutants killed; wider rename/flatten metamorphic breadth remains. |
-| F3 | CI_VERIFIED | All four exact-SHA lanes; Ruff, strict logic typing, constraints, browser, offline wheel. Reverification needed after final patch. |
-| F4 | CI_VERIFIED | Measured 1k/10k kernel, 500-component geometry, indexed long trace; no unmeasured browser-latency claim. |
-| F5 | BLOCKED | Draft PR, tutorial, release notes, artifact hashes; owner license selection and residual gates required before release. |
+| A1 | CI_VERIFIED | Strict schema, registry, doctor, malformed input, installed offline wheel. |
+| A2 | CI_VERIFIED | Independent tuple, resolution permutations, 4096-bit differential vectors. |
+| A3 | CI_VERIFIED | Hierarchy state, external port slots, reorder/rename/flatten exact trace. |
+| A4 | CI_VERIFIED | Transport, initialization, simultaneous inputs, oscillation, clock-step after debug delta. |
+| A5 | CI_VERIFIED | Independent DAG, atomic delta publication, sparse time, cancellation/resource and indexed trace. |
+| B1 | CI_VERIFIED | Every registered component covered by catalog, source, gate/bus/codec, arithmetic, state or memory references; shared symbols, documented contracts. |
+| B2 | CI_VERIFIED | Independent integer arithmetic, flags, shifts, wide vectors, unknown input. |
+| B3 | CI_VERIFIED | State reference, rising/falling edge, resets, enables and rollover. |
+| B4 | CI_VERIFIED | Independent RAM scoreboard, ROM immutability, cap and uncertainty checks. |
+| B5 | CI_VERIFIED | Real editable CPU8 graph, interpreter retirements, seeded programs and generic guard. |
+| C1 | CI_VERIFIED | Good/bad masked assertions, exact structured CLI diagnostics. |
+| C2 | CI_VERIFIED | Truth tables, dependency/cone diagnostics and cap cases. |
+| C3 | CI_VERIFIED | Trace indexing, independent VCD parse, selected CSV/JSON and browser download. |
+| C4 | CI_VERIFIED | Canonical save/load, digests, migration, bundle validation, stale-edit and failure. |
+| C5 | CI_VERIFIED | SDK/CLI, offline installed examples, measured benchmarks. |
+| D1 | CI_VERIFIED | Loopback/token/origin, immutable revisions, export worker and real Chromium. |
+| D2 | CI_VERIFIED | Browser construction, rectangle/multi-move/rotate/undo, explicit join cancel/accept, real geometric crossing counterexample. |
+| D3 | CI_VERIFIED | Router, hierarchy context, width error, clock-step/regression and stable kernel observations. |
+| D4 | CI_VERIFIED | Bench, failed assertion navigation, selected trace download, cursor and waveform. |
+| D5 | CI_VERIFIED | Save/reopen, keyboard focus, offline assets, recovery tests and both OS launch. Broader accessibility certification not claimed. |
+| E1 | PARTIAL | Actual 720/1080 PNG and SVG, symbols, zero distinct-net route overlaps for authored CPU; label-spacing defect fixed in this patch pending exact-head visual review. |
+| E2 | PARTIAL | CPU print atlas, all 45 components/51 nets/146 pin mappings, 5 detail/8 register sheets, portrait safe area; final render patch pending. Overview may omit crowded labels; full atlas inventory is authoritative. |
+| E3 | CI_VERIFIED | Tracks, rational first/last frame and rendered random-seek independence. |
+| E4 | CI_VERIFIED | Eight real MP4s, audio, cancellation/resume, corrupt chunk regeneration, final MP4/SRT marker and injected I/O rollback. No multi-file crash atomicity promise. |
+| E5 | CI_VERIFIED | Seven editable examples, gate/counter/CPU videos, scene archive and print atlas. |
+| F1 | CI_VERIFIED | Adversarial regressions, transaction failures, input/storage safety. |
+| F2 | CI_VERIFIED | Three semantic mutants and wider rename/flatten/reorder differential traces. |
+| F3 | CI_VERIFIED | Four lanes, correctness Ruff, strict typed logic core, constraints, browser, offline wheel. Full-repository strict typing is not claimed. |
+| F4 | CI_VERIFIED | Measured kernel, geometry and long trace; browser workflow; no universal speed/RSS claim. |
+| F5 | BLOCKED | Candidate documentation and graphics, tutorials, API/contracts and checksums; owner must choose license and authorize release/merge, final-head verification pending. |
 
-G1–G5, H1–H5, I1–I5, J1–J5, K1–K5, L1–L5: PLANNED, not started. No merge or release authorization inferred. Full historical repair trail: [closure campaign](../development/closure-campaign.md). Empirical tests are not formal equivalence proofs.
+G1–G5, H1–H5, I1–I5, J1–J5, K1–K5, L1–L5: PLANNED, not started. The release is not published. See [final closure journal](../development/final-closure.md) and [PR #1](https://github.com/SaridakisStamatisChristos/AetherCircuit/pull/1) for current exact-head evidence and residual limits. Empirical tests are not formal certification.

@@ -87,11 +87,14 @@ def scene(project,values=None,module=None,theme="dark",width=1280,height=720,cap
         x,y,w,h,inst=boxes[iid]
         px,py=xy(x,y);s.rect(px,py,w*scale,h*scale,panel,ink,max(1,1.4*scale))
         # Fit long identifiers into their component box, including rotation.
-        name_size=max(7,min(15*scale,(w*scale-12)/max(1,len(iid)*.64)))
+        available=max(1,(w-18)*scale)
+        name_size=max(7,min(15*scale,available/max(1,len(iid)*.64)))
         kind_name=inst["kind"].upper()
-        kind_size=max(7,min(11*scale,(w*scale-12)/max(1,len(kind_name)*.64)))
-        s.text(px+min(9*scale,9),py+min(8*scale,8),iid,ink,name_size)
-        s.text(px+min(9*scale,9),py+min(25*scale,25),kind_name,hi,kind_size)
+        kind_size=max(7,min(11*scale,available/max(1,len(kind_name)*.64)))
+        name_y=py+8*scale
+        kind_y=max(py+25*scale,name_y+name_size+1)
+        s.text(px+9*scale,name_y,fit_text(iid,available,name_size),ink,name_size)
+        s.text(px+9*scale,kind_y,fit_text(kind_name,available,kind_size),hi,kind_size)
         for path in g["symbols"][iid]["paths"]:
             for a,b in zip(path,path[1:]):line(a,b,hi,1.5)
         for ax,ay,r in g["symbols"][iid]["rings"]:s.ring(*xy(ax,ay),max(2,r*scale),hi)

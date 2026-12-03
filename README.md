@@ -15,6 +15,12 @@ flowchart LR
   G --> H[SVG / PNG / FFmpeg MP4]
 ```
 
+## Actual generated schematic
+
+![Half-adder generated from the real four-state simulation and shared renderer](docs/assets/half-adder.svg)
+
+Generated from the editable half-adder truth bench at its final settled tick (1280×720). This compact SVG preserves the actual renderer geometry, not an illustrative mock-up. See the [verified integration artifacts](https://github.com/SaridakisStamatisChristos/AetherCircuit/actions/runs/47101928399) for real Chromium dark/light screenshots, CPU overview, detail atlas, waveform diagrams and videos.
+
 ## Run locally
 
 **Ubuntu**: `bash scripts/install.sh` then `.venv/bin/aethercircuit studio --workspace workspace`

@@ -52,3 +52,17 @@ class FinalMetamorphic(unittest.TestCase):
                 for a,b in itertools.combinations(boxes,2):
                     self.assertFalse(a[0]<b[2] and b[0]<a[2] and a[1]<b[3] and b[1]<a[3])
         self.assertEqual(geometry(p,"main"),geometry(p,"main"))
+
+    def test_component_headers_have_disjoint_vertical_bounds(self):
+        p=project([inst("source","switch"),inst("output","probe")],[net("wire",("source","out"),("output","in"))])
+        p["layout"]["main"]={"positions":{"source":[0,0],"output":[250,0]}}
+        for width,height in ((640,480),(1280,720),(1920,1080)):
+            pic=scene(p,width=width,height=height)
+            headers=[]
+            for j,item in enumerate(pic.items):
+                if item[0]=="rect" and item[5]=="#1B2A38":
+                    name,kind=pic.items[j+1:j+3]
+                    self.assertEqual((name[0],kind[0]),("text","text"))
+                    self.assertLessEqual(name[2]+name[5],kind[2])
+                    headers.append(name[3])
+            self.assertEqual(set(headers),{"source","output"})
