@@ -295,5 +295,19 @@ on("analog-run",async()=>{
  $("analog-diagram").src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(result.schematic);
  if(result.plot)$("analog-plot").src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(result.plot);else $("analog-plot").removeAttribute("src");
 });
+on("story-example",()=>{
+ if(!state.filename||!state.project.testbenches.length)throw new Error("Save a circuit with a testbench first");
+ const scene={kind:"circuit",source:state.filename,bench:state.project.testbenches[0].id,frames:24,caption:"Trace-driven lesson"};
+ $("story-document").value=JSON.stringify({schema_version:1,title:state.project.name,fps:24,width:1280,height:720,scenes:[scene,{...scene,caption:"Replay and inspect"}]},null,2);$("story-frame").value=0;
+});
+async function storyPreview(){
+ const d=await api("story-preview",{revision:state.revision,document:JSON.parse($("story-document").value),frame:Number($("story-frame").value)});
+ $("story-frame").max=d.frames-1;$("story-result").textContent="Scene "+(d.scene+1)+" · tick "+d.tick+" · "+d.frames+" frames";
+ $("story-image").src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(d.svg);
+}
+on("story-preview",storyPreview);
+on("story-last",async()=>{const doc=JSON.parse($("story-document").value);$("story-frame").value=doc.scenes.reduce((n,s)=>n+s.frames,0)-1;await storyPreview();});
+on("story-save",async()=>{const d=await api("story-save",{revision:state.revision,name:$("story-name").value,document:JSON.parse($("story-document").value)});$("story-result").textContent="Saved "+d.identity;});
+on("story-open",async()=>{const d=await api("story-open",{revision:state.revision,name:$("story-name").value});$("story-document").value=JSON.stringify(d.document,null,2);$("story-frame").value=0;await storyPreview();});
 document.addEventListener("keydown",e=>{if(e.target.matches("input,textarea,select"))return;if(e.key==="Delete")remove().catch(error);if(e.key==="Escape"){placing=null;firstPin=null;selected=null;selectedNodes.clear();waypointMode=false;selectMode=false;$("select-mode").setAttribute("aria-pressed","false");draw();inspect();palette();}if(e.ctrlKey&&e.key==="z"){e.preventDefault();$("undo").click();}if(e.ctrlKey&&e.key==="y"){e.preventDefault();$("redo").click();}});
 (async()=>{state=await api("project");registry=await api("registry");const examples=await api("examples");$("examples").replaceChildren(...examples.map(x=>new Option(x.name,x.id)));moduleId=state.project.top_module;await refresh();status("Ready — local session");})().catch(error);

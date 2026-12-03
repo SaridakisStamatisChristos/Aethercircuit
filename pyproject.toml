@@ -28,3 +28,9 @@ aethercircuit = ["web/*"]
 "share/aethercircuit/examples/cpu8" = ["examples/cpu8/*.acircuit.json"]
 
 "share/aethercircuit/examples/analog" = ["examples/analog/*.json"]
+
+"share/aethercircuit/examples/analysis" = ["examples/analysis/*.json"]
+"share/aethercircuit/examples/hdl" = ["examples/hdl/*.v"]
+"share/aethercircuit/examples/architecture" = ["examples/architecture/*.asm", "examples/architecture/*.json"]
+"share/aethercircuit/examples/stories" = ["examples/stories/*.json"]
+"share/aethercircuit/examples" = ["examples/curriculum.json", "examples/story-batch.json"]

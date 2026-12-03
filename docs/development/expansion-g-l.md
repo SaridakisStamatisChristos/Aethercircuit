@@ -4,36 +4,36 @@ Baseline: main `dac23f0d8fcdd908f3f7e553f54ed489bdc3d55b`, same tree as the veri
 
 | Stage | Contract / required evidence | State |
 |---|---|---|
-| G1 | Safe Boolean grammar, editable graph, exact bounded SOP/POS, independent minimal cover | IMPLEMENTING |
-| G2 | Exhaustive two-state miter, explicit maps, replayed difference, UNKNOWN on cap | IMPLEMENTING |
-| G3 | Bounded reset/clock exploration, safety/response, witness replay, known subset | IMPLEMENTING |
-| G4 | DAG path sums, predecessor paths, explicit domains, no fabricated slack | IMPLEMENTING |
-| G5 | Immutable modeled faults, exact baseline comparison, coverage/CSV/waveforms | OPEN |
-| H1 | Structural Verilog subset import, location diagnostics and independent tool comparison | OPEN |
-| H2 | Structural export, known-state benches and independent external compare | OPEN |
-| H3 | Named Logisim subset with format/license evidence or neutral adapter partial | OPEN |
-| H4 | Neutral netlist, DOT, source maps, diff and offline editor | OPEN |
-| H5 | Isolated optional tool adapter, real execution and cleanup | OPEN |
-| I1 | Separate analog schema, DC MNA, residual/conditioning | OPEN |
-| I2 | BE transient RLC and analytic convergence | OPEN |
-| I3 | Complex AC MNA, Bode output and independent formulas | OPEN |
-| I4 | Diode Newton damping/residual and independent root oracle | OPEN |
-| I5 | Explicit sampled digital/analog bridge, hysteresis, loop rejection, studio | OPEN |
-| J1 | Versioned richer CPU8 ISA and bounded assembler; original ISA retained | OPEN |
-| J2 | Editable 16-bit hierarchical multicycle CPU, interpreter retirements | OPEN |
-| J3 | Pipeline hazards/flush/drain, differential retirement | OPEN |
-| J4 | Cache policies, trace and integrated mode, independent scoreboard | OPEN |
-| J5 | Guided curriculum, challenges, debug and real videos | OPEN |
-| K1 | Multi-scene presentation editor/seek and invariant electrical graph | OPEN |
-| K2 | Offline local voice optional; real audio mixing, timing and missing-model error | OPEN |
-| K3 | Eight trace-driven templates, both orientations, inspected videos | OPEN |
-| K4 | Versioned bundles and verified real consumer or explicit unverified | OPEN |
-| K5 | Declarative batch publishing, resume, provenance and no overwrite | OPEN |
-| L1 | Pinned representative workloads and profiling | OPEN |
-| L2 | Optional packed logic accelerator and measured differential parity | OPEN |
-| L3 | Digest cache and independent process sweeps, deterministic ordering | OPEN |
-| L4 | Optional accelerator, real hardware parity or blocked validation | OPEN |
-| L5 | Trusted extension SDK and authenticated independent-job adapter | OPEN |
+| G1 | Safe Boolean grammar, editable graph, exact bounded SOP/POS, independent minimal cover | SCOPED_PASS |
+| G2 | Exhaustive two-state miter, explicit maps, replayed difference, UNKNOWN on cap | SCOPED_PASS |
+| G3 | Bounded reset/clock exploration, safety/response, witness replay, known subset | SCOPED_PASS |
+| G4 | DAG path sums, predecessor paths, explicit domains, no fabricated slack | SCOPED_PASS |
+| G5 | Immutable modeled faults, exact baseline comparison, coverage/CSV/waveforms | SCOPED_PASS |
+| H1 | Structural Verilog subset import, location diagnostics and independent tool comparison | SCOPED_PASS |
+| H2 | Structural export, known-state benches and independent external compare | SCOPED_PASS |
+| H3 | Named Logisim subset with format/license evidence or neutral adapter partial | PARTIAL |
+| H4 | Neutral netlist, DOT, source maps, diff and offline editor | INTEGRATION_PENDING |
+| H5 | Isolated optional tool adapter, real execution and cleanup | SCOPED_PASS |
+| I1 | Separate analog schema, DC MNA, residual/conditioning | SCOPED_PASS |
+| I2 | BE transient RLC and analytic convergence | SCOPED_PASS |
+| I3 | Complex AC MNA, Bode output and independent formulas | SCOPED_PASS |
+| I4 | Diode Newton damping/residual and independent root oracle | SCOPED_PASS |
+| I5 | Explicit sampled digital/analog bridge, hysteresis, loop rejection, studio | PARTIAL |
+| J1 | Versioned richer CPU8 ISA and bounded assembler; original ISA retained | SCOPED_PASS |
+| J2 | Editable 16-bit hierarchical multicycle CPU, interpreter retirements | SCOPED_PASS |
+| J3 | Pipeline hazards/flush/drain, differential retirement | SCOPED_PASS |
+| J4 | Cache policies, trace and integrated mode, independent scoreboard | SCOPED_PASS |
+| J5 | Guided curriculum, challenges, debug and real videos | INTEGRATION_PENDING |
+| K1 | Multi-scene presentation editor/seek and invariant electrical graph | INTEGRATION_PENDING |
+| K2 | Offline local voice optional; real audio mixing, timing and missing-model error | PARTIAL |
+| K3 | Eight trace-driven templates, both orientations, inspected videos | INTEGRATION_PENDING |
+| K4 | Versioned bundles and verified real consumer or explicit unverified | PARTIAL |
+| K5 | Declarative batch publishing, resume, provenance and no overwrite | INTEGRATION_PENDING |
+| L1 | Pinned representative workloads and profiling | INTEGRATION_PENDING |
+| L2 | Optional packed logic accelerator and measured differential parity | INTEGRATION_PENDING |
+| L3 | Digest cache and independent process sweeps, deterministic ordering | PARTIAL |
+| L4 | Optional accelerator, real hardware parity or blocked validation | BLOCKED |
+| L5 | Trusted extension SDK and authenticated independent-job adapter | PARTIAL |
 
 G assumptions: use exhaustive bounded finite enumeration, no SAT proof claim. G2 supports explicit zero-delay known two-state subset and checks an independently implemented integer vector encoding against settled production simulator output. G3 uses direct scalar reset and clock switches, rising-edge dff/register/counter subset, zero delays and exhaustive fixed-depth sequences; response obligations beyond horizon remain undecided. G4 ideal setup/hold zero, nonphysical logical delays, external inputs unconstrained unless explicitly modeled in future. No change to v1 circuit schema required by G; analysis contracts separate. G–L remain independently gated, and unavailable external tools/hardware cannot count as pass.
 
@@ -52,3 +52,6 @@ I scoped exact head 66c88b20af0685a74361742c58fcbec8a7dd64eb run 47116303911: 88
 J1/J2: independent versioned AC-8v2 / AC-16v1 ISA. Instruction width word+8, 4-bit opcode, 2-bit ra/rb and immediate; byte-addressed 256-word ROM/data RAM, separate 256-word stack with 9-bit pointer, four 8/16-bit registers, Z flag, explicit fetch/execute phase and retirement. Original CPU8 unchanged. Circuit generated entirely from existing primitives and hierarchy (main/core/regfile); kernel guard only observes control and rejects unknown/invalid fetch/stack state. Reset clears architectural registers/PC/SP/Z/halt/phase and preserves RAM. Two-pass bounded assembler and independent interpreter tests. J3–J5 remain separate. Exact scoped verification pending.
 
 J1/J2 scoped 47117365301 at c992d2acf5db4f11b62c54311e85328f1738007f: 92 tests PASS, both actual graph CPU word widths compared to separate interpreter, original CPU8 tests unchanged. J3 independent three-stage educational cycle model (F/X/R, valid bits, ordered retirement, forwarding, load-use stall, branch/halt flush, memory latency); gate-level pipelined circuit not supplied and should not be claimed. J4 common cache engine (LRU/FIFO, write-through/back, write-allocate, explicit simulated latency, dirty flush/reset), integrated into cycle model. J5 fixed lesson rubrics, wrong-answer rejection and retirement debugger; media/curriculum breadth pending final evidence.
+
+
+J3–J5 scoped 47117915826: 96 tests passed. K scoped 47119113052: 100 passed. L scoped 47119697046: 105 passed, including packed differential, cache/process order, trusted adapter and authenticated loopback endpoint. K1–K5 integrated evidence now includes actual multi-scene edit/seek/save/reopen, both aspect ratios, batch resume, checked archive and PCM mixing. External Aether consumers not yet verified (K4). Voice executable optional, supplied WAV exercised; real eSpeak evidence pending. L2 reference remains default; paired performance evidence pending. L3 full-design invalidation only (no subtree incremental reuse); L4 GPU device validation unavailable; L5 explicit trusted versioned combinational adapter and authenticated loopback service, no remote TLS deployment. I5 bridge is headless; analog studio is separate text-based editor, no graphical mixed editor. J3 is a cycle model, not gate-level. No promotion from scoped to exact integration pass until observed.

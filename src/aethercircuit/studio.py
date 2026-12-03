@@ -273,6 +273,21 @@ def make_server(workspace,port=8765):
                 if not 0<size<=MAX_BYTES:raise ValueError("invalid body size")
                 b=loads(self.rfile.read(size).decode("utf-8"));p=urlparse(self.path).path
                 if p=="/api/v1/edit":data=state.edit(b["project"],b["revision"])
+                elif p=="/api/v1/story-preview":
+                    from .story import Story
+                    state._check(b["revision"]);s=Story(b["document"],state.workspace)
+                    frame=integer(b["frame"],0,s.frames-1,"frame")
+                    data={"svg":svg(s.picture(frame)),"frames":s.frames,"identity":s.identity,"scene":s.at(frame)[0],"tick":s.at(frame)[2]}
+                elif p=="/api/v1/story-save":
+                    from .story import save_story
+                    state._check(b["revision"]);target=workspace_path(state.workspace,b["name"])
+                    if not target.name.endswith(".story.json"):raise ValueError("expected .story.json")
+                    data={"identity":save_story(target,b["document"],state.workspace)}
+                elif p=="/api/v1/story-open":
+                    from .story import Story,read_document
+                    state._check(b["revision"]);target=workspace_path(state.workspace,b["name"])
+                    if not target.name.endswith(".story.json"):raise ValueError("expected .story.json")
+                    doc=read_document(target);s=Story(doc,state.workspace);data={"document":doc,"identity":s.identity,"frames":s.frames}
                 elif p=="/api/v1/analog-run":
                     from .analog import dc,transient,ac
                     from .analog_plot import plot,schematic

@@ -78,3 +78,7 @@ Repository licensing: owner decision pending; no redistribution license has been
 - [Candidate pull request with latest evidence](https://github.com/SaridakisStamatisChristos/AetherCircuit/pull/1)
 
 The last link is the release acceptance checkpoint, not a claim that intermediate evidence certifies the current revision.
+
+## G–L expansion candidate
+
+The expansion branch adds bounded Boolean and fault analysis, structural HDL, a separate optional numerical analog laboratory, two new editable teaching CPU architectures, a cycle-level pipeline/cache model, offline lesson production and opt-in packed simulation. See [expansion guide](docs/tutorials/expansion.md) and [evidence ledger](docs/development/expansion-g-l.md). Restrictions are explicit: this is not a general HDL/SPICE solver, physical timing signoff tool, or certified GPU accelerator.

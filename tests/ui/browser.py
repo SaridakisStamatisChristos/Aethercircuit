@@ -169,6 +169,13 @@ def main():
                 page.locator("#analog-run").click();expect(page.locator("#analog-result")).to_contain_text("SOLVED")
                 expect(page.locator("#analog-plot")).to_be_visible();expect(page.locator("#analog-diagram")).to_be_visible()
                 assert state.revision==revision
+                # Timeline editing against a previously saved trace source; no graph mutation.
+                page.get_by_text("Lesson timeline",exact=True).click()
+                doc={"schema_version":1,"title":"Counter lesson","fps":24,"width":640,"height":480,"scenes":[{"kind":"circuit","source":"counter-closure.acircuit.json","bench":"count","frames":2},{"kind":"circuit","source":"counter-closure.acircuit.json","bench":"count","frames":3,"caption":"Replay"}]}
+                page.locator("#story-document").fill(json.dumps(doc));page.locator("#story-save").click();expect(page.locator("#story-result")).to_contain_text("Saved ")
+                page.locator("#story-last").click();expect(page.locator("#story-result")).to_contain_text("Scene 2")
+                page.locator("#story-open").click();expect(page.locator("#story-result")).to_contain_text("Scene 1")
+                assert state.revision==revision
                 assert not errors,errors
                 assert not external,external
                 browser.close()
