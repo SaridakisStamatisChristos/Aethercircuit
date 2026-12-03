@@ -49,6 +49,8 @@ function draw(){
    group.append(el("rect",{x,y,width:w,height:h,rx:7,class:"node"+(selectedNodes.has(i.id)||(selected?.kind==="node"&&selected.id===i.id)?" selected":"")+(invalid.has(i.id)?" invalid":""),"data-node":i.id}));
    group.append(el("text",{x:x+10,y:y+18,class:"node-text","font-weight":700,"font-size":14},i.id));
    group.append(el("text",{x:x+10,y:y+33,fill:"var(--hi)","font-size":10,"pointer-events":"none"},i.kind.toUpperCase()));
+   for(const path of geometry.symbols[i.id].paths)group.append(el("polyline",{points:path.map(p=>p.join(",")).join(" "),fill:"none",stroke:"var(--hi)","stroke-width":1.5,"pointer-events":"none"}));
+   for(const [cx,cy,r] of geometry.symbols[i.id].rings)group.append(el("circle",{cx,cy,r,fill:"none",stroke:"var(--hi)","pointer-events":"none"}));
    for(const p of geometry.pins.filter(p=>p.instance===i.id)){
      const active=firstPin?.instance===p.instance&&firstPin?.pin===p.pin;
      const c=el("circle",{cx:p.x,cy:p.y,r:6,class:"pin"+(active?" selected":""),"data-instance":p.instance,"data-pin":p.pin,tabindex:0,role:"button","aria-label":i.id+" "+p.pin+" "+p.width+" bit "+p.direction});

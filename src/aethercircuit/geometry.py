@@ -109,6 +109,7 @@ class Router:
 
     def elementary(self,a,b):
         if a==b:return []
+        if not self.bounded:return [_edge(a,b)]
         if a[0]==b[0]:
             coords=[(a[0],y) for y in self.y[bisect_left(self.y,min(a[1],b[1])):bisect_right(self.y,max(a[1],b[1]))]]
         elif a[1]==b[1]:
@@ -162,7 +163,7 @@ class Router:
 
     def route(self,pins,waypoints):
         ordered=sorted(pins,key=lambda p:(p["direction"]!="out",p["instance"],p["pin"]))
-        if len(ordered)<2:return [],[],[]
+        if not ordered:return [],[],[]
         # Other nets cannot take a later pin escape lane. Current-net stubs
         # are available at their own endpoint and reserved when committed.
         edges=set();tree=set();diagnostics=[]
@@ -234,7 +235,8 @@ def _geometry(serialized):
         label=_label(segments,boxes,labels,n["id"]+" "+("0"*min(n["width"],16))) if segments else None
         routes[n["id"]]={"segments":segments,"junctions":junctions,"label":label,"warnings":warnings}
         diagnostics.extend({"code":w,"objects":[n["id"]]} for w in warnings)
-    return {"boxes":boxes,"pins":pins,"routes":routes,"diagnostics":diagnostics[:500]}
+    symbols={i["id"]:symbol_geometry(i,boxes[i["id"]],layout.get("rotation",{}).get(i["id"],0)) for i in m["instances"]}
+    return {"boxes":boxes,"pins":pins,"routes":routes,"symbols":symbols,"diagnostics":diagnostics[:500]}
 
 def geometry(project,module):
     m=indexed(project["modules"])[module]
@@ -296,3 +298,39 @@ def instance_paths(project,module,limit=1000):
         for i in reversed(sorted(mods[mid]["instances"],key=lambda i:i["id"])):
             if i["kind"]=="module":stack.append((i["params"]["module"],path+"/"+i["id"],(*ancestry,mid)))
     return sorted(result)
+
+
+def symbol_geometry(inst,box,rotation=0):
+    """Recognizable gate glyphs inside the labelled component envelope.
+    Symbols are annotations; ports and connectivity are never inferred from them.
+    """
+    k=inst["kind"];x,y,bw,bh=box
+    w,h=(bh,bw) if rotation in (90,270) else (bw,bh)
+    # Keep header and pin labels clear; compact central glyph.
+    sx=min(44,w*.27);sy=min(30,h*.32)
+    ox=w/2-sx/2;oy=max(40,h/2-sy/2+8)
+    if oy+sy>h-5:oy=h-sy-5
+    paths=[]
+    bubbles=[]
+    if k in ("and","nand"):
+        paths=[[(0,0),(.48,0),(.72,.07),(.90,.23),(1,.5),(.90,.77),(.72,.93),(.48,1),(0,1),(0,0)]]
+    elif k in ("or","nor","xor","xnor"):
+        paths=[[(0,0),(.38,.04),(.70,.17),(1,.5),(.70,.83),(.38,.96),(0,1),(.24,.75),(.33,.5),(.24,.25),(0,0)]]
+        if k in ("xor","xnor"):paths.append([(-.15,0),(.09,.25),(.18,.5),(.09,.75),(-.15,1)])
+    elif k in ("not","buf","tri"):paths=[[(0,0),(1,.5),(0,1),(0,0)]]
+    elif k=="mux":paths=[[(0,0),(1,.25),(1,.75),(0,1),(0,0)],[(.5,1.15),(.5,.875)]]
+    elif k=="clock":paths=[[(0,.8),(.22,.8),(.22,.2),(.55,.2),(.55,.8),(.8,.8),(.8,.2),(1,.2)]]
+    elif k=="switch":
+        paths=[[(0,.7),(.22,.7)],[(.22,.7),(.75,.2)],[(.78,.7),(1,.7)]]
+        bubbles=[(.22,.7),(.78,.7)]
+    elif k in ("register","dff","counter","latch"):paths=[[(0,0),(1,0),(1,1),(0,1),(0,0)],[(0,.65),(.2,.8),(0,.95)]]
+    elif k in ("ram","rom"):paths=[[(0,0),(1,0),(1,1),(0,1),(0,0)],[(0,.33),(1,.33)],[(0,.66),(1,.66)],[(.5,0),(.5,1)]]
+    elif k in ("led","probe"):paths=[[(.1,.5),(.5,0),(.9,.5),(.5,1),(.1,.5)]]
+    elif k in ("alu","add","sub","increment","half_adder","full_adder"):paths=[[(0,0),(.35,.25),(0,.5),(.35,.75),(0,1),(1,.75),(1,.25),(0,0)]]
+    else:paths=[[(0,.15),(1,.15),(1,.85),(0,.85),(0,.15)],[(0,.5),(1,.5)]]
+    if k in ("nand","nor","xnor","not"):bubbles.append((1.08,.5))
+    def point(a,b):
+        u,v=_rotate(ox+a*sx,oy+b*sy,w,h,rotation)
+        return [round(x+u,2),round(y+v,2)]
+    return {"paths":[[point(*q) for q in path] for path in paths],
+            "rings":[[*point(a,b),3] for a,b in bubbles]}

@@ -207,7 +207,7 @@ class Studio:
         audio=workspace_path(self.workspace,options["audio"]) if options.get("audio") else None
         def task(cancel):
             if cancel():raise RuntimeError("CANCELLED")
-            if fmt=="mp4":return render_video(project,sim,target,width=width,height=height,theme=theme,module=module,fps=options.get("fps",24),frames=options.get("frames",48),audio=audio,overwrite=overwrite,cancel=cancel)
+            if fmt=="mp4":return render_video(project,sim,target,width=width,height=height,theme=theme,module=module,instance_path=instance_path,fps=options.get("fps",24),frames=options.get("frames",48),audio=audio,overwrite=overwrite,cancel=cancel)
             pic=render_frame(project,sim,sim.tick,width=width,height=height,theme=theme,module=module,instance_path=instance_path) if sim else scene(project,width=width,height=height,theme=theme,module=module,instance_path=instance_path)
             if fmt=="svg":data=svg(pic).encode()
             else:

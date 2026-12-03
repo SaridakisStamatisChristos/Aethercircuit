@@ -50,7 +50,7 @@ def main():
                 page.locator("#expect").fill(json.dumps([{"tick":1,"signal":"main/"+sum_net,"value":"0"},{"tick":1,"signal":"main/"+carry_net,"value":"1"}]))
                 page.locator("#until").fill("1");revision=state.revision;page.locator("#save-bench").click();page.get_by_text("Edited revision "+str(revision+1),exact=True).wait_for()
                 page.locator("#test-bench").click();page.get_by_text("Testbench passed").wait_for()
-                page.locator("#run").click();page.get_by_text("done ·",exact=False).wait_for()
+                page.locator("#run").click();expect(page.locator("#status")).to_contain_text("done ·")
                 page.locator("#wave-image").wait_for(state="visible")
                 assert state.job["sim"].snapshot()["main/"+carry_net]=="1"
                 page.screenshot(path=str(out/"studio-dark.png"))

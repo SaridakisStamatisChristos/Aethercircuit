@@ -23,13 +23,16 @@ class Scene:
     def rect(self,x,y,w,h,fill,stroke,width=1):
         self.items.append(("rect",x,y,w,h,fill,stroke,width))
     def text(self,x,y,text,fill,size=14):
-        self.items.append(("text",x,y,str(text),fill,size))
+        clean="".join(c if c in "\t\n\r" or 32<=ord(c)<=0xD7FF or 0xE000<=ord(c)<=0xFFFD or 0x10000<=ord(c)<=0x10FFFF else "\ufffd" for c in str(text))
+        self.items.append(("text",x,y,clean,fill,size))
     def circle(self,x,y,r,fill):
         self.items.append(("circle",x,y,r,fill))
+    def ring(self,x,y,r,stroke):
+        self.items.append(("ring",x,y,r,stroke))
 
 from .geometry import geometry,pin_layout,instance_paths
 
-def scene(project,values=None,module=None,theme="dark",width=1280,height=720,caption="",camera=None,instance_path=None):
+def scene(project,values=None,module=None,theme="dark",width=1280,height=720,caption="",camera=None,instance_path=None,tracks=None):
     if theme not in THEMES:raise ValueError("unknown theme")
     if type(width) is not int or type(height) is not int or not 320<=width<=3840 or not 240<=height<=2160:raise ValueError("invalid render dimensions")
     bg,panel,ink,hi,lo,xcol,zcol=THEMES[theme];values=values or {}
@@ -39,7 +42,8 @@ def scene(project,values=None,module=None,theme="dark",width=1280,height=720,cap
     boxes={i:(*b,instances[i]) for i,b in g['boxes'].items()}
     anchors={(p['instance'],p['pin']):(p['x'],p['y'],p['width'],int(p['direction']=='out')) for p in g['pins']}
     s=Scene(width,height,bg,[])
-    s.text(30,24,project["name"][:110],ink,24)
+    tracks=tracks or {}
+    s.text(30,24,fit_text(project["name"],width-60,24),ink,24)
     s.text(30,55,"DIGITAL LAB  /  "+module.upper(),hi,13)
     # Reserve bottom margin for legend/captions. Common coordinates are used for both backends.
     if boxes or anchors:
@@ -62,9 +66,12 @@ def scene(project,values=None,module=None,theme="dark",width=1280,height=720,cap
         value=values.get(prefix+"/"+n["id"],"Z"*n["width"]) if prefix else "Z"*n["width"]
         color=xcol if "X" in value else zcol if "Z" in value else hi if "1" in value else lo
         route=g["routes"][n["id"]];dash="X" in value or "Z" in value or bool(route["warnings"])
-        for a,b in route["segments"]:line(a,b,color,3 if n["width"]>1 else 2,dash)
+        highlight=module+"/"+n["id"] in tracks.get("highlights",[])
+        for a,b in route["segments"]:
+            if highlight:line(a,b,ink,8)
+            line(a,b,color,3 if n["width"]>1 else 2,dash)
         for pt in route["junctions"]:s.circle(*xy(*pt),max(2,3*scale),color)
-        if route["label"]:
+        if route["label"] and tracks.get("labels",{}).get(module+"/"+n["id"],True):
             label(*route["label"],n["id"]+" "+(value if len(value)<=16 else value[:8]+"..."),color,10)
     if g["diagnostics"]:
         s.text(max(30,width-285),55,f'{len(g["diagnostics"])} layout/routing warnings',xcol,12)
@@ -73,6 +80,9 @@ def scene(project,values=None,module=None,theme="dark",width=1280,height=720,cap
         x,y,w,h,inst=boxes[iid]
         px,py=xy(x,y);s.rect(px,py,w*scale,h*scale,panel,ink,max(1,1.4*scale))
         label(x+9,y+8,iid,ink,15);label(x+9,y+25,inst["kind"].upper(),hi,11)
+        for path in g["symbols"][iid]["paths"]:
+            for a,b in zip(path,path[1:]):line(a,b,hi,1.5)
+        for ax,ay,r in g["symbols"][iid]["rings"]:s.ring(*xy(ax,ay),max(2,r*scale),hi)
         for p in g["pins"]:
             if p["instance"]!=iid:continue
             ax,ay,pw,dx,dy=p["x"],p["y"],p["width"],p["dx"],p["dy"]
@@ -87,7 +97,12 @@ def scene(project,values=None,module=None,theme="dark",width=1280,height=720,cap
             label(ax-12 if side else ax+8,ay-18,pin+" ["+str(pw)+"]",ink,11)
     legend=[("1 HIGH",hi),("0 LOW",lo),("X UNKNOWN",xcol),("Z HIGH-Z",zcol)]
     for j,(t,c) in enumerate(legend):s.text(30+j*(width-60)/4,height-38,t,c,13)
-    if caption:s.text(30,height-63,caption[:160],ink,15)
+    if caption:s.text(30,height-63,fit_text(caption,width-60,15),ink,15)
+    card=tracks.get("title")
+    if card:
+        s.rect(20,height*.30,width-40,height*.40,bg,hi,2)
+        s.text(35,height*.39,fit_text(card["text"],width-70,28),ink,28)
+        s.text(35,height*.53,fit_text(card.get("subtitle",""),width-70,16),hi,16)
     return s
 
 def svg(scene):
@@ -103,6 +118,8 @@ def svg(scene):
             out.append(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="5" fill="{fill}" stroke="{stroke}" stroke-width="{sw}"/>')
         elif kind=="circle":
             x,y,r,fill=v;out.append(f'<circle cx="{x}" cy="{y}" r="{r}" fill="{fill}"/>')
+        elif kind=="ring":
+            x,y,r,col=v;out.append(f\'<circle cx="{x}" cy="{y}" r="{r}" fill="none" stroke="{col}" stroke-width="1.5"/>\')
         elif kind=="text":
             x,y,t,col,size=v
             out.append(f'<text x="{x}" y="{y+size}" fill="{col}" font-family="sans-serif" font-size="{size}">{escape(t)}</text>')
@@ -127,6 +144,8 @@ def raster(scene):
             x,y,w,h,fill,stroke,sw=v;d.rounded_rectangle((x,y,x+w,y+h),radius=5,fill=fill,outline=stroke,width=max(1,round(sw)))
         elif kind=="circle":
             x,y,r,fill=v;d.ellipse((x-r,y-r,x+r,y+r),fill=fill)
+        elif kind=="ring":
+            x,y,r,col=v;d.ellipse((x-r,y-r,x+r,y+r),outline=col,width=2)
         elif kind=="text":
             x,y,t,col,size=v;size=max(7,round(size))
             if size not in fonts:fonts[size]=ImageFont.load_default(size=size)
@@ -173,3 +192,16 @@ def render_frame(project,sim,tick,**kwargs):
     if not 0<=tick<=sim.tick:raise ValueError("frame outside trace")
     values={s:sim.value_at(s,tick) for s in sim.design.aliases}
     return scene(project,values,**kwargs)
+
+
+def fit_text(text,width,size):
+    from PIL import ImageFont
+    font=ImageFont.load_default(size=size)
+    text=str(text).replace("\n"," ").replace("\r"," ")
+    if font.getlength(text)<=width:return text
+    lo,hi=0,len(text)
+    while lo<hi:
+        mid=(lo+hi+1)//2
+        if font.getlength(text[:mid]+"...")<=width:lo=mid
+        else:hi=mid-1
+    return text[:lo]+"..."

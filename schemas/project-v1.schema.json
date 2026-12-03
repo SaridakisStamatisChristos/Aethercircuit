@@ -2072,6 +2072,97 @@
             },
             "additionalProperties": false
           }
+        },
+        "highlights": {
+          "type": "array",
+          "maxItems": 256,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "start",
+              "end",
+              "net"
+            ],
+            "properties": {
+              "start": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 17999
+              },
+              "end": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 18000
+              },
+              "net": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 260
+              }
+            }
+          }
+        },
+        "labels": {
+          "type": "array",
+          "maxItems": 256,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "frame",
+              "net",
+              "visible"
+            ],
+            "properties": {
+              "frame": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 17999
+              },
+              "net": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 260
+              },
+              "visible": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "titles": {
+          "type": "array",
+          "maxItems": 64,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "start",
+              "end",
+              "text"
+            ],
+            "properties": {
+              "start": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 17999
+              },
+              "end": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 18000
+              },
+              "text": {
+                "type": "string",
+                "maxLength": 160
+              },
+              "subtitle": {
+                "type": "string",
+                "maxLength": 160
+              }
+            }
+          }
         }
       },
       "additionalProperties": false
