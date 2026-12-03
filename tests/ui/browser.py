@@ -56,6 +56,19 @@ def main():
                 page.screenshot(path=str(out/"studio-dark.png"))
                 page.locator("#theme").select_option("light")
                 page.screenshot(path=str(out/"studio-light.png"))
+                # Failure must navigate to an actual retained observation.
+                page.locator("#expect").fill(json.dumps([{"tick":1,"signal":"main/"+carry_net,"value":"0"}]))
+                revision=state.revision;page.locator("#save-bench").click();expect(page.locator("#revision")).to_have_text("rev "+str(revision+1))
+                page.locator("#test-bench").click();expect(page.locator("#status")).to_contain_text("failed")
+                expect(page.locator("#cursor")).to_have_value("1")
+                # Load the packaged counter and export a real PNG via the worker.
+                page.on("dialog",lambda d:d.accept())
+                options=page.locator("#examples option").all()
+                counter=next(o.get_attribute("value") for o in options if "counter" in o.get_attribute("value"))
+                page.locator("#examples").select_option(counter);page.locator("#load-example").click();expect(page.locator("#status")).to_contain_text("Loaded example")
+                page.locator("#media-format").select_option("png");page.locator("#media-name").fill("counter.png")
+                page.locator("#export-start").click();expect(page.locator("#export-status")).to_contain_text("done",timeout=30000)
+                assert (Path(tmp)/"counter.png").read_bytes().startswith(b"\x89PNG")
                 assert not errors,errors
                 assert not external,external
                 browser.close()

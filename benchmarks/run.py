@@ -19,7 +19,7 @@ def trial(p):
     return compile_seconds,time.perf_counter()-t,s
 
 def main():
-    report={"platform":platform.platform(),"processor":platform.processor(),"machine":platform.machine(),"cpu_count":os.cpu_count(),"python":platform.python_version(),"sha":os.getenv("GITHUB_SHA"),"memory_note":"tracemalloc peak Python allocations, not RSS","workloads":[]}
+    report={"platform":platform.platform(),"processor":platform.processor(),"machine":platform.machine(),"cpu_count":os.cpu_count(),"python":platform.python_version(),"sha":os.getenv("CANDIDATE_SHA",os.getenv("GITHUB_SHA")),"memory_note":"tracemalloc peak Python allocations, not RSS","workloads":[]}
     if hasattr(os,"sysconf"):
         try:report["physical_ram_bytes"]=os.sysconf("SC_PHYS_PAGES")*os.sysconf("SC_PAGE_SIZE")
         except (ValueError,OSError):pass
@@ -37,5 +37,13 @@ def main():
         assert len(hashes)==1 and sim.trace_hash() in hashes
         assert sim.snapshot()["main/n00000"]=="1"
         report["workloads"].append({"gates":n,"repeats":times,"median_compile_seconds":statistics.median(x["compile_seconds"] for x in times),"median_simulate_seconds":statistics.median(x["simulate_seconds"] for x in times),"peak_python_bytes":peak,"events":sim.events,"transitions":len(sim.trace),"trace_hash":sim.trace_hash()})
+    from aethercircuit.geometry import geometry,auto_layout
+    from aethercircuit.render import waveform
+    p=project(500);p["layout"]={"main":{"positions":auto_layout(p,"main")}}
+    t=time.perf_counter();g=geometry(p,"main");report["geometry_500"]={"seconds":time.perf_counter()-t,"components":len(g["boxes"]),"diagnostics":len(g["diagnostics"])}
+    p=project(1);p["simulation"]["max_events"]=400000
+    stimuli=[{"tick":i,"driver":"main/s","value":str(i%2)} for i in range(1,100001)]
+    sim=Simulator(compile_design(p),stimuli).run(100000)
+    t=time.perf_counter();window=sim.trace_window("main/n00000",99000,100000);report["trace_window_100k"]={"seconds":time.perf_counter()-t,"total_transitions":len(sim.trace),"window_transitions":len(window)}
     out=Path("out");out.mkdir(exist_ok=True);(out/"benchmark.json").write_text(json.dumps(report,indent=2),encoding="utf-8");print(json.dumps(report,indent=2))
 if __name__=="__main__":main()

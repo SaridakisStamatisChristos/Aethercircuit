@@ -31,6 +31,13 @@ for path in sorted(Path("examples").rglob("*.acircuit.json")):
             frames=48 if name=="counter" else 24
             result=render_video(p,sim,out/(name+".mp4"),frames=frames,module=module,overwrite=True)
             assert int(result["stream"]["nb_read_frames"])==frames
+        from aethercircuit.scene_bundle import export_scene_bundle,verify_scene_bundle
+        if name=="half-adder-demo":
+            bundle=out/"half-adder.scene.zip"
+            meta=export_scene_bundle(p,sim,bundle,width=1280,height=720,overwrite=True)
+            assert verify_scene_bundle(bundle)==meta
+            portrait=render_frame(p,sim,sim.tick,width=720,height=1280,theme="light",caption="A portable portrait lesson")
+            raster(portrait).save(out/"half-adder-portrait.png")
         report.append({"project":str(path),"bench":bench["id"],"trace_hash":sim.trace_hash(),"events":sim.events,"transitions":len(sim.trace)})
         if name=="four-state":
             for w,h in ((1280,720),(1920,1080)):

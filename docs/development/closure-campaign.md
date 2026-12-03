@@ -24,3 +24,5 @@ Geometry/canonical repair core 47090266068 passed. Studio closure adds selection
 - E visual closure: shared gate glyphs, single-terminal net stubs, bounded fallback routing, fitted titles/captions, declarative highlight/label/title tracks. D integration failure 47091087318 traced to status/history selector ambiguity; test now targets the actual status element, not a relaxed assertion.
 
 - Media: actual source fingerprint, matching settled trace, per-chunk SHA-256 + ffprobe, unique temporaries, cancellation checkpoints during final mux, audio duration check, scene bundle. New evidence tests corrupt and regenerate a cached chunk, resume an interrupted render, and mux a local WAV. Multi-file overwrite is not crash-atomic; the manifest is the commit marker.
+
+- Added three editable arithmetic, bus, RAM experiments, memory-copy oracle, scene archive round-trip, portrait frame, failure-navigation browser workflow and installed example library test. Fixed E SVG ring syntax error observed at 65f3745. Benchmarks now identify the candidate SHA and include 500-node geometry and a 100,000-tick indexed trace window.

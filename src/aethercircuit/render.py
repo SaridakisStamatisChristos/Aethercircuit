@@ -119,7 +119,7 @@ def svg(scene):
         elif kind=="circle":
             x,y,r,fill=v;out.append(f'<circle cx="{x}" cy="{y}" r="{r}" fill="{fill}"/>')
         elif kind=="ring":
-            x,y,r,col=v;out.append(f\'<circle cx="{x}" cy="{y}" r="{r}" fill="none" stroke="{col}" stroke-width="1.5"/>\')
+            x,y,r,col=v;out.append(f'<circle cx="{x}" cy="{y}" r="{r}" fill="none" stroke="{col}" stroke-width="1.5"/>')
         elif kind=="text":
             x,y,t,col,size=v
             out.append(f'<text x="{x}" y="{y+size}" fill="{col}" font-family="sans-serif" font-size="{size}">{escape(t)}</text>')

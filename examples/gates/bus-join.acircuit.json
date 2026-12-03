@@ -1,0 +1,176 @@
+{
+  "schema_version": 1,
+  "project_id": "bus-join",
+  "name": "Bus slicing and concatenation",
+  "top_module": "main",
+  "modules": [
+    {
+      "id": "main",
+      "ports": [],
+      "instances": [
+        {
+          "id": "a",
+          "kind": "switch",
+          "params": {
+            "width": 4,
+            "initial": "1010"
+          }
+        },
+        {
+          "id": "upper",
+          "kind": "split",
+          "params": {
+            "width": 4,
+            "hi": 3,
+            "lo": 2
+          }
+        },
+        {
+          "id": "lower",
+          "kind": "split",
+          "params": {
+            "width": 4,
+            "hi": 1,
+            "lo": 0
+          }
+        },
+        {
+          "id": "join",
+          "kind": "join",
+          "params": {
+            "width": 4,
+            "parts": [
+              2,
+              2
+            ]
+          }
+        },
+        {
+          "id": "result",
+          "kind": "probe",
+          "params": {
+            "width": 4
+          }
+        }
+      ],
+      "nets": [
+        {
+          "id": "source",
+          "width": 4,
+          "endpoints": [
+            [
+              "a",
+              "out"
+            ],
+            [
+              "upper",
+              "a"
+            ],
+            [
+              "lower",
+              "a"
+            ]
+          ]
+        },
+        {
+          "id": "hi",
+          "width": 2,
+          "endpoints": [
+            [
+              "upper",
+              "out"
+            ],
+            [
+              "join",
+              "a"
+            ]
+          ]
+        },
+        {
+          "id": "lo",
+          "width": 2,
+          "endpoints": [
+            [
+              "lower",
+              "out"
+            ],
+            [
+              "join",
+              "b"
+            ]
+          ]
+        },
+        {
+          "id": "result",
+          "width": 4,
+          "endpoints": [
+            [
+              "join",
+              "out"
+            ],
+            [
+              "result",
+              "in"
+            ]
+          ]
+        }
+      ]
+    }
+  ],
+  "layout": {
+    "main": {
+      "positions": {
+        "a": [
+          0,
+          130
+        ],
+        "upper": [
+          280,
+          20
+        ],
+        "lower": [
+          280,
+          240
+        ],
+        "join": [
+          560,
+          130
+        ],
+        "result": [
+          840,
+          130
+        ]
+      }
+    }
+  },
+  "simulation": {
+    "tick_unit": "ns",
+    "max_events": 100000,
+    "max_delta": 256
+  },
+  "testbenches": [
+    {
+      "id": "lesson",
+      "stimuli": [
+        {
+          "tick": 1,
+          "driver": "main/a",
+          "value": "XZ01"
+        }
+      ],
+      "expect": [
+        {
+          "tick": 0,
+          "signal": "main/result",
+          "value": "1010"
+        },
+        {
+          "tick": 1,
+          "signal": "main/result",
+          "value": "XZ01"
+        }
+      ],
+      "until": 1
+    }
+  ]
+}

@@ -26,3 +26,10 @@ class ExtendedCPU(unittest.TestCase):
         self.assertEqual(ram,tuple(s.states["main/cpu/data"]))
         s.run(80);self.assertEqual([s.snapshot()["main/"+k] for k in ("pc","acc","z","halted")],["00000000","00000000","1","0"])
         self.assertEqual(ram,tuple(s.states["main/cpu/data"]))
+
+    def test_memory_copy_program(self):
+        base=load_project(PROJECT)
+        # load source; store destination; reload destination; halt
+        program=[(2,7),(3,33),(2,33),(255,0)]
+        ram=[0]*256;ram[7]=173
+        self.assertEqual(list(retirements(with_program(base,program,ram))),list(oracle(program,ram)))

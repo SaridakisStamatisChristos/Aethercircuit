@@ -82,6 +82,7 @@ function palette(){
  }
 }
 async function refresh(){
+ const ids=new Set((current()?.instances||[]).map(i=>i.id));selectedNodes=new Set([...selectedNodes].filter(id=>ids.has(id)));if(!selected)selectedNodes.clear();
  if(!state.project.modules.some(m=>m.id===moduleId))moduleId=state.project.top_module;
  $("project-name").textContent=state.project.name;$("revision").textContent="rev "+state.revision;
  $("modules").replaceChildren(...state.project.modules.map(m=>{const o=document.createElement("option");o.value=m.id;o.textContent=m.id;return o;}));$("modules").value=moduleId;
