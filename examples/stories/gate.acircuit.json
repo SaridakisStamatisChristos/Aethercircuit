@@ -1,0 +1,152 @@
+{
+  "schema_version": 1,
+  "project_id": "gate-truth",
+  "name": "AND gate truth table",
+  "top_module": "main",
+  "modules": [
+    {
+      "id": "main",
+      "ports": [],
+      "instances": [
+        {
+          "id": "a",
+          "kind": "switch",
+          "params": {
+            "width": 1,
+            "initial": "0"
+          }
+        },
+        {
+          "id": "b",
+          "kind": "switch",
+          "params": {
+            "width": 1,
+            "initial": "0"
+          }
+        },
+        {
+          "id": "carry",
+          "kind": "and",
+          "params": {
+            "width": 1,
+            "inputs": 2,
+            "delay": 0
+          }
+        }
+      ],
+      "nets": [
+        {
+          "id": "a_wire",
+          "width": 1,
+          "endpoints": [
+            [
+              "a",
+              "out"
+            ],
+            [
+              "carry",
+              "a"
+            ]
+          ]
+        },
+        {
+          "id": "b_wire",
+          "width": 1,
+          "endpoints": [
+            [
+              "b",
+              "out"
+            ],
+            [
+              "carry",
+              "b"
+            ]
+          ]
+        },
+        {
+          "id": "carry_wire",
+          "width": 1,
+          "endpoints": [
+            [
+              "carry",
+              "out"
+            ]
+          ]
+        }
+      ]
+    }
+  ],
+  "layout": {
+    "main": {
+      "positions": {
+        "a": [
+          0,
+          0
+        ],
+        "b": [
+          0,
+          100
+        ],
+        "carry": [
+          240,
+          100
+        ]
+      }
+    }
+  },
+  "simulation": {
+    "tick_unit": "ns",
+    "max_events": 100000,
+    "max_delta": 256
+  },
+  "testbenches": [
+    {
+      "id": "truth",
+      "until": 3,
+      "stimuli": [
+        {
+          "tick": 1,
+          "driver": "main/b",
+          "value": "1"
+        },
+        {
+          "tick": 2,
+          "driver": "main/a",
+          "value": "1"
+        },
+        {
+          "tick": 2,
+          "driver": "main/b",
+          "value": "0"
+        },
+        {
+          "tick": 3,
+          "driver": "main/b",
+          "value": "1"
+        }
+      ],
+      "expect": [
+        {
+          "tick": 0,
+          "signal": "main/carry_wire",
+          "value": "0"
+        },
+        {
+          "tick": 1,
+          "signal": "main/carry_wire",
+          "value": "0"
+        },
+        {
+          "tick": 2,
+          "signal": "main/carry_wire",
+          "value": "0"
+        },
+        {
+          "tick": 3,
+          "signal": "main/carry_wire",
+          "value": "1"
+        }
+      ]
+    }
+  ]
+}

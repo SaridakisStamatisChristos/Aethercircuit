@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "title": "Sum and carry are different outputs",
+  "width": 1280,
+  "height": 720,
+  "fps": 24,
+  "scenes": [
+    {
+      "kind": "circuit",
+      "source": "arithmetic/half-adder.acircuit.json",
+      "frames": 12,
+      "theme": "cinematic",
+      "caption": "Sum and carry are different outputs",
+      "bench": "truth",
+      "waveform": [
+        "main/sum_wire",
+        "main/carry_wire"
+      ]
+    },
+    {
+      "kind": "circuit",
+      "source": "arithmetic/half-adder.acircuit.json",
+      "frames": 12,
+      "theme": "cinematic",
+      "caption": "Sum and carry are different outputs",
+      "bench": "truth",
+      "waveform": [
+        "main/sum_wire",
+        "main/carry_wire"
+      ],
+      "objects": [
+        {
+          "kind": "callout",
+          "text": "Trace-driven view",
+          "keys": [
+            {
+              "frame": 0,
+              "x": 0.05,
+              "y": 0.12
+            },
+            {
+              "frame": 11,
+              "x": 0.2,
+              "y": 0.12
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

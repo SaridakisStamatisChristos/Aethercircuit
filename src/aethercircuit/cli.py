@@ -57,6 +57,7 @@ def main(argv=None):
     de=sub.add_parser("cpu-debug");de.add_argument("project");de.add_argument("--limit",type=int,default=256);de.add_argument("--breakpoint",action="append",type=int,default=[]);de.add_argument("--watch",action="append",default=[])
     cpu=sub.add_parser("cpu8-run");cpu.add_argument("project");cpu.add_argument("--limit",type=int,default=256)
     ex=sub.add_parser("examples");ex.add_argument("action",choices=["list"]);ex.add_argument("--root")
+    sy=sub.add_parser("story");sy.add_argument("action",choices=["validate","preview","render","assets","verify-assets","batch","narrate"]);sy.add_argument("document");sy.add_argument("--root",default=".");sy.add_argument("--output");sy.add_argument("--frame",type=int,default=0);sy.add_argument("--overwrite",action="store_true");sy.add_argument("--resume",action="store_true");sy.add_argument("--audio")
     args=p.parse_args(argv)
     try:
         if args.command=="doctor":
@@ -111,6 +112,23 @@ def main(argv=None):
         if args.command=="curriculum":
             from .curriculum import run_curriculum
             result=run_curriculum(args.manifest,args.lesson,args.answer);print(json.dumps(result,indent=2));return 0 if (all(x["pass"] for x in result) if isinstance(result,list) else result["pass"]) else 1
+        if args.command=="story":
+            from .story import Story,read_document
+            from .story_video import render_story,export_assets,verify_assets,batch
+            from .narration import mix
+            if args.action=="verify-assets":result=verify_assets(args.document)
+            else:
+                doc=read_document(args.document)
+                if args.action=="batch":result=batch(doc,args.root,args.output,resume=args.resume)
+                elif args.action=="narrate":result=mix(doc,args.root,args.output,overwrite=args.overwrite)
+                else:
+                    story=Story(doc,args.root)
+                    if args.action=="validate":result={"frames":story.frames,"identity":story.identity,"sources":story.sources}
+                    elif args.action=="preview":
+                        atomic_write(args.output,svg(story.picture(args.frame)).encode(),overwrite=args.overwrite);result={"frame":args.frame}
+                    elif args.action=="assets":result=export_assets(story,args.output,args.overwrite)
+                    else:result=render_story(story,args.output,overwrite=args.overwrite,audio=args.audio)
+            print(json.dumps(result,indent=2));return 1 if args.action=="batch" and any(x["state"]=="failed" for x in result["jobs"]) else 0
         if args.command=="verify-video":
             from .video import verify_render_manifest
             print(json.dumps(verify_render_manifest(args.video),indent=2));return 0

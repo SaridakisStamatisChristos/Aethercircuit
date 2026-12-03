@@ -1,0 +1,205 @@
+{
+  "schema_version": 1,
+  "project_id": "dff-lesson",
+  "name": "Edge-triggered D flip-flop",
+  "top_module": "main",
+  "modules": [
+    {
+      "id": "main",
+      "ports": [],
+      "instances": [
+        {
+          "id": "clock",
+          "kind": "clock",
+          "params": {
+            "high": 2,
+            "low": 2,
+            "initial": "0"
+          }
+        },
+        {
+          "id": "reset",
+          "kind": "switch",
+          "params": {
+            "initial": "1"
+          }
+        },
+        {
+          "id": "enable",
+          "kind": "constant",
+          "params": {
+            "initial": "1"
+          }
+        },
+        {
+          "id": "data",
+          "kind": "switch",
+          "params": {
+            "initial": "0"
+          }
+        },
+        {
+          "id": "ff",
+          "kind": "dff",
+          "params": {
+            "width": 1,
+            "initial": "0",
+            "reset_value": "0"
+          }
+        },
+        {
+          "id": "display",
+          "kind": "probe",
+          "params": {
+            "width": 1
+          }
+        }
+      ],
+      "nets": [
+        {
+          "id": "clk",
+          "width": 1,
+          "endpoints": [
+            [
+              "clock",
+              "out"
+            ],
+            [
+              "ff",
+              "clk"
+            ]
+          ]
+        },
+        {
+          "id": "rst",
+          "width": 1,
+          "endpoints": [
+            [
+              "reset",
+              "out"
+            ],
+            [
+              "ff",
+              "reset"
+            ]
+          ]
+        },
+        {
+          "id": "en",
+          "width": 1,
+          "endpoints": [
+            [
+              "enable",
+              "out"
+            ],
+            [
+              "ff",
+              "en"
+            ]
+          ]
+        },
+        {
+          "id": "d",
+          "width": 1,
+          "endpoints": [
+            [
+              "data",
+              "out"
+            ],
+            [
+              "ff",
+              "d"
+            ]
+          ]
+        },
+        {
+          "id": "q",
+          "width": 1,
+          "endpoints": [
+            [
+              "ff",
+              "out"
+            ],
+            [
+              "display",
+              "in"
+            ]
+          ]
+        }
+      ]
+    }
+  ],
+  "layout": {
+    "main": {
+      "positions": {
+        "clock": [
+          0,
+          0
+        ],
+        "reset": [
+          0,
+          120
+        ],
+        "enable": [
+          0,
+          240
+        ],
+        "data": [
+          0,
+          360
+        ],
+        "ff": [
+          300,
+          130
+        ],
+        "display": [
+          600,
+          130
+        ]
+      }
+    }
+  },
+  "simulation": {
+    "tick_unit": "ns"
+  },
+  "testbenches": [
+    {
+      "id": "edge",
+      "until": 8,
+      "stimuli": [
+        {
+          "tick": 1,
+          "driver": "main/reset",
+          "value": "0"
+        },
+        {
+          "tick": 1,
+          "driver": "main/data",
+          "value": "1"
+        },
+        {
+          "tick": 3,
+          "driver": "main/data",
+          "value": "0"
+        }
+      ],
+      "expect": [
+        {
+          "tick": 2,
+          "signal": "main/q",
+          "value": "1"
+        },
+        {
+          "tick": 3,
+          "signal": "main/q",
+          "value": "1"
+        },
+        {
+          "tick": 6,
+          "signal": "main/q",
+          "value": "0"
+        }
+      ]
+    }
+  ]
+}
