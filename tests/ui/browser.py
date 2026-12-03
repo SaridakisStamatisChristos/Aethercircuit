@@ -1,0 +1,58 @@
+"""Actual Chromium editor workflow; run explicitly in full CI."""
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import threading
+import json
+from playwright.sync_api import sync_playwright
+from aethercircuit.studio import make_server
+
+def main():
+    out=Path("out");out.mkdir(exist_ok=True)
+    with TemporaryDirectory() as tmp:
+        server,state=make_server(tmp,0)
+        t=threading.Thread(target=server.serve_forever,daemon=True);t.start()
+        try:
+            with sync_playwright() as pw:
+                browser=pw.chromium.launch(headless=True)
+                page=browser.new_page(viewport={"width":1500,"height":980})
+                errors=[];page.on("pageerror",lambda e:errors.append(str(e)))
+                page.goto(f"http://127.0.0.1:{server.server_port}")
+                page.get_by_text("Ready — local session").wait_for()
+                def place(kind,x,y):
+                    n=page.locator("g[data-node]").count()+1
+                    page.locator(f'button[data-kind="{kind}"]').click()
+                    point=page.locator("#canvas").evaluate("(svg,p)=>{const v=svg.createSVGPoint();v.x=p[0];v.y=p[1];const t=v.matrixTransform(svg.getScreenCTM());return [t.x,t.y]}",[x,y])
+                    page.mouse.click(*point)
+                    page.wait_for_function("(n)=>document.querySelectorAll('g[data-node]').length===n",arg=n)
+                place("switch",100,80);place("switch",100,250);place("xor",450,80);place("and",450,250)
+                ids={k:[i["id"] for i in state.project["modules"][0]["instances"] if i["kind"]==k] for k in ("switch","xor","and")}
+                a,b=ids["switch"];xor=ids["xor"][0];and_=ids["and"][0]
+                def wire(a,ap,b,bp):
+                    revision=state.revision
+                    page.locator(f'[data-instance="{a}"][data-pin="{ap}"]').click()
+                    page.locator(f'[data-instance="{b}"][data-pin="{bp}"]').click()
+                    page.wait_for_function("(n)=>document.getElementById('revision').textContent==='rev '+n",arg=revision+1)
+                    page.get_by_text("Edited revision "+str(revision+1),exact=True).wait_for()
+                wire(a,"out",xor,"a");wire(a,"out",and_,"a");wire(b,"out",xor,"b");wire(b,"out",and_,"b")
+                place("probe",760,80);place("probe",760,250)
+                probes=[i["id"] for i in state.project["modules"][0]["instances"] if i["kind"]=="probe"]
+                wire(xor,"out",probes[0],"in");wire(and_,"out",probes[1],"in")
+                page.wait_for_function("document.querySelectorAll('g[data-net]').length===4")
+                m=state.project["modules"][0]
+                sum_net=next(n["id"] for n in m["nets"] if [xor,"out"] in n["endpoints"])
+                carry_net=next(n["id"] for n in m["nets"] if [and_,"out"] in n["endpoints"])
+                page.locator("#stimuli").fill(json.dumps([{"tick":1,"driver":"main/"+a,"value":"1"},{"tick":1,"driver":"main/"+b,"value":"1"}]))
+                page.locator("#expect").fill(json.dumps([{"tick":1,"signal":"main/"+sum_net,"value":"0"},{"tick":1,"signal":"main/"+carry_net,"value":"1"}]))
+                page.locator("#until").fill("1");revision=state.revision;page.locator("#save-bench").click();page.get_by_text("Edited revision "+str(revision+1),exact=True).wait_for()
+                page.locator("#test-bench").click();page.get_by_text("Testbench passed").wait_for()
+                page.locator("#run").click();page.get_by_text("done ·",exact=False).wait_for()
+                page.locator("#wave-image").wait_for(state="visible")
+                assert state.job["sim"].snapshot()["main/"+carry_net]=="1"
+                page.screenshot(path=str(out/"studio-dark.png"))
+                page.locator("#theme").select_option("light")
+                page.screenshot(path=str(out/"studio-light.png"))
+                assert not errors,errors
+                browser.close()
+        finally:server.shutdown();server.server_close();t.join()
+
+if __name__=="__main__":main()
